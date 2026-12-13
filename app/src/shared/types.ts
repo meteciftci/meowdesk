@@ -141,6 +141,8 @@ export interface Settings {
   gateAgy: boolean;
   models: PerAgent;
   claudeMode: '' | 'default' | 'acceptEdits' | 'auto' | 'plan';
+  // Claude oturumları Uzaktan Kontrol açık başlar (telefondan/claude.ai'dan izlenip yönetilebilir).
+  claudeRemote: boolean;
   maxAgents: number;
   // Müdür dışındaki ajanlar ayrı worktree'de çalışsın.
   worktrees: boolean;

@@ -34,8 +34,9 @@ export function launch(
     const permission = choice?.mode || settings.claudeMode;
     const mode = permission ? ['--permission-mode', permission] : [];
     // İçe aktarılan oturum kendi modeliyle sürer; kimlik biçimi çağıran tarafta doğrulanır.
+    const remote = settings.claudeRemote ? ['--remote-control'] : [];
     const again = resume ? ['--resume', resume.id, ...(resume.fork ? ['--fork-session'] : [])] : [];
-    return { name: 'Claude', file, args: [...hooks.claude, ...tools, ...again, ...model('--model', picked), ...model('--effort', effort), ...mode, ...first] };
+    return { name: 'Claude', file, args: [...hooks.claude, ...tools, ...remote, ...again, ...model('--model', picked), ...model('--effort', effort), ...mode, ...first] };
   }
   if (kind === 'codex') {
     const level = effort ? ['-c', `model_reasoning_effort="${effort}"`] : [];

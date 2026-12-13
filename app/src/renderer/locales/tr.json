@@ -227,5 +227,7 @@
   "importNone": "İçe aktarılacak oturum bulunamadı.",
   "importBusy": "Bu oturum az önce kullanılmış; başka yerde hâlâ çalışıyor olabilir. Kopya olarak açmak daha güvenli.",
   "importFork": "Kopya olarak aç",
-  "importResume": "Sürdür"
+  "importResume": "Sürdür",
+  "claudeRemote": "Claude oturumlarında Uzaktan Kontrol",
+  "claudeRemoteHint": "Yeni açılan Claude oturumları Uzaktan Kontrol açık başlar; telefondan ya da claude.ai'dan görüp yönetebilirsin. Açıkken oturumlar hesabına bağlanır."
 }

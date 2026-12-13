@@ -227,5 +227,7 @@
   "importNone": "No session to import was found.",
   "importBusy": "This session was used moments ago and may still be running elsewhere. Opening a copy is safer.",
   "importFork": "Open as copy",
-  "importResume": "Resume"
+  "importResume": "Resume",
+  "claudeRemote": "Remote Control for Claude sessions",
+  "claudeRemoteHint": "New Claude sessions start with Remote Control on, so you can follow and steer them from your phone or claude.ai. While on, sessions connect to your account."
 }

@@ -157,6 +157,9 @@ export function SettingsDialog({ settings, projects, autoApprove, t, onClose }: 
                     <option value="plan">{t.modePlan}</option>
                   </select>
                 </Field>
+                <Field label={t.claudeRemote} hint={t.claudeRemoteHint}>
+                  <Switch checked={settings.claudeRemote} onChange={(v) => set({ claudeRemote: v })} />
+                </Field>
                 <Field label={t.gateAgy}>
                   <Switch checked={settings.gateAgy} onChange={(v) => set({ gateAgy: v })} />
                 </Field>
