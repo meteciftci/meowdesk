@@ -1,5 +1,5 @@
 // Ayarlar > Beyin: kurulu İkinci Beyin kasasını gösterir; yoksa kurar, eskiyse günceller.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BrainResult, BrainStatus, BrainStep, Settings } from '../shared/types.ts';
 import type { Texts } from './App.tsx';
 import { Icon } from './Icons.tsx';
@@ -9,9 +9,12 @@ export function Brain({ t, settings }: { t: Texts; settings: Settings }) {
   const [step, setStep] = useState<BrainStep | ''>('');
   const [result, setResult] = useState<BrainResult | null>(null);
 
+  const asked = useRef(0);
+  const running = useRef(false);
   const refresh = useCallback(() => {
+    const id = ++asked.current;
     setStatus(null);
-    void window.meow.brainStatus().then(setStatus);
+    void window.meow.brainStatus().then((s) => id === asked.current && setStatus(s));
   }, []);
   useEffect(refresh, [refresh, settings.brainVault]);
   useEffect(() => window.meow.onBrainStep(setStep), []);
@@ -38,14 +41,21 @@ export function Brain({ t, settings }: { t: Texts; settings: Settings }) {
   const vault = status?.vault || settings.brainVault;
 
   const run = async () => {
+    if (running.current) return;
+    running.current = true;
     setResult(null);
-    // Kurulu kasa yoksa önce hedef klasör seçilir.
-    if (!found && !settings.brainVault && !(await window.meow.brainChoose())) return;
-    setStep('download');
-    const done = await window.meow.brainInstall();
-    setStep('');
-    setResult(done);
-    refresh();
+    try {
+      // Kurulu kasa yoksa önce hedef klasör seçilir.
+      if (!found && !settings.brainVault && !(await window.meow.brainChoose())) return;
+      setStep('download');
+      setResult(await window.meow.brainInstall());
+    } catch {
+      setResult({ ok: false, code: 'install', detail: '' });
+    } finally {
+      running.current = false;
+      setStep('');
+      refresh();
+    }
   };
 
   return (

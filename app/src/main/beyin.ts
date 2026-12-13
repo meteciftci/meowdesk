@@ -49,7 +49,7 @@ export function findVault(saved: string, home = homedir()) {
 }
 
 const CHECK = 'import sys\nsys.exit(0 if sys.version_info >= (3, 11) else 1)';
-async function python() {
+export async function python() {
   for (const cmd of WIN ? [['py', '-3'], ['python']] : [['python3'], ['python']]) {
     try {
       await exec(cmd[0]!, [...cmd.slice(1), '-c', CHECK], { timeout: 15_000 });
@@ -71,7 +71,8 @@ async function latestTag() {
     const json: any = await res.json();
     if (res.ok && !json.draft && !json.prerelease && TAG.test(json.tag_name)) tag = json.tag_name;
   } catch {}
-  cached = { at: Date.now(), tag };
+  // Başarısız okuma önbelleğe alınmaz; bağlantı gelince hemen yeniden denenir.
+  if (tag) cached = { at: Date.now(), tag };
   return tag;
 }
 

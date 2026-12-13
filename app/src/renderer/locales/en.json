@@ -181,5 +181,14 @@
   "brainErrNetwork": "The release could not be downloaded. Check your connection.",
   "brainErrChecksum": "The downloaded package could not be verified; nothing was installed.",
   "brainErrUnpack": "The package could not be unpacked safely; nothing was installed.",
-  "brainErrInstall": "The installation did not finish."
+  "brainErrInstall": "The installation did not finish.",
+  "brainBack": "Back",
+  "brainNotFound": "No Second Brain vault was found on this computer. Install it or point to its folder in Settings > Brain.",
+  "brainOpenSettings": "Open Settings",
+  "brainSearchPlaceholder": "Search the brain…",
+  "brainNoResults": "No results.",
+  "brainNoteMissing": "Could not open the note",
+  "brainEmpty": "The vault was found, but it has no open threads or last-session entries yet.",
+  "brainThreads": "Open threads",
+  "brainSession": "Last session"
 }

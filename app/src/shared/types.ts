@@ -161,6 +161,21 @@ export interface BrainStatus {
   update: boolean;
   python: boolean;
 }
+export interface BrainOverview {
+  vault: string;
+  // Markdown; kasa ya da dosya yoksa boş.
+  threads: string;
+  session: string;
+}
+export interface BrainHit {
+  source: string;
+  title: string;
+  text: string;
+}
+export interface BrainNote {
+  source: string;
+  text: string;
+}
 export type BrainStep = 'download' | 'verify' | 'unpack' | 'install' | 'check';
 export interface BrainResult {
   ok: boolean;
@@ -190,7 +205,10 @@ export interface Api {
   brainStatus(): Promise<BrainStatus>;
   brainChoose(): Promise<string | null>;
   brainInstall(): Promise<BrainResult>;
-  onBrainStep(listener: (step: BrainStep) => void): () => void;
+  brainOverview(): Promise<BrainOverview>;
+  brainSearch(query: string): Promise<BrainHit[]>;
+  brainNote(source: string): Promise<BrainNote | null>;
+  onBrainStep(listener: (step: BrainStep | '') => void): () => void;
   runSetup(tool: ToolId, action: 'install' | 'login', cols: number, rows: number): Promise<string | null>;
   closeSession(id: string): Promise<void>;
   input(id: string, data: string): void;

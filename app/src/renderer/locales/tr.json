@@ -181,5 +181,14 @@
   "brainErrNetwork": "Sürüm indirilemedi. İnternet bağlantını kontrol et.",
   "brainErrChecksum": "İndirilen paket doğrulanamadı; hiçbir şey kurulmadı.",
   "brainErrUnpack": "Paket güvenli açılamadı; hiçbir şey kurulmadı.",
-  "brainErrInstall": "Kurulum tamamlanamadı."
+  "brainErrInstall": "Kurulum tamamlanamadı.",
+  "brainBack": "Geri",
+  "brainNotFound": "Bu bilgisayarda İkinci Beyin kasası bulunamadı. Ayarlar > Beyin'den kurabilir ya da klasörünü gösterebilirsin.",
+  "brainOpenSettings": "Ayarlar'ı aç",
+  "brainSearchPlaceholder": "Beyinde ara…",
+  "brainNoResults": "Sonuç yok.",
+  "brainNoteMissing": "Not açılamadı",
+  "brainEmpty": "Kasa bulundu ama açık konu ya da son oturum kaydı yok.",
+  "brainThreads": "Açık konular",
+  "brainSession": "Son oturum"
 }

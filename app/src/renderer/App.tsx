@@ -8,6 +8,7 @@ import en from './locales/en.json';
 import tr from './locales/tr.json';
 import { Office } from './office/Office.tsx';
 import { Pane } from './Pane.tsx';
+import { BrainPanel } from './BrainPanel.tsx';
 import { ReviewView } from './Review.tsx';
 import { SettingsDialog } from './SettingsDialog.tsx';
 import { Setup } from './Setup.tsx';
@@ -41,6 +42,7 @@ export function App() {
   const [cat, setCat] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [brainOpen, setBrainOpen] = useState(false);
   const [hiring, setHiring] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
@@ -269,6 +271,10 @@ export function App() {
         </div>
 
         <footer className="sidebar-foot">
+          <button className="row-main" onClick={() => setBrainOpen((v) => !v)}>
+            <Icon name="list" className="icon lead-icon" />
+            <span className="row-name">{t.brainTitle}</span>
+          </button>
           <button className="row-main" onClick={() => setSettingsOpen(true)}>
             <Icon name="gear" className="icon lead-icon" />
             <span className="row-name">{t.settings}</span>
@@ -352,6 +358,7 @@ export function App() {
         <Confirm message={t.confirmRemove} action={t.removeProject} t={t} onConfirm={() => void window.meow.removeProject(removing)} onClose={() => setRemoving(null)} />
       )}
       {hiring && project && <HireDialog settings={state.settings} t={t} onHire={hire} onClose={() => setHiring(false)} />}
+      {brainOpen && <BrainPanel t={t} onClose={() => setBrainOpen(false)} onSettings={() => (setBrainOpen(false), setSettingsOpen(true))} />}
       {settingsOpen && <SettingsDialog settings={state.settings} projects={state.projects} autoApprove={state.autoApprove} t={t} onClose={() => setSettingsOpen(false)} />}
       {!state.settings.onboarded && <Setup settings={state.settings} t={t} />}
     </div>

@@ -18,6 +18,7 @@ import { createStore } from './store.ts';
 import { createWorkspace } from './workspace.ts';
 import { TOOL_IDS, checkTools, setupCommand } from './tools.ts';
 import { brainStatus, findVault, installBrain } from './beyin.ts';
+import { brainNote, brainOverview, brainSearch } from './brain-read.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 let win: BrowserWindow | null = null;
@@ -182,6 +183,9 @@ else
       changed();
       return dir;
     });
+    handle('brainOverview', () => brainOverview(findVault(store.settings.brainVault)));
+    handle('brainSearch', (query: string) => brainSearch(findVault(store.settings.brainVault), String(query)));
+    handle('brainNote', (source: string) => brainNote(findVault(store.settings.brainVault), String(source)));
     // Kurulu kasa varsa o güncellenir; yoksa seçilen klasöre kurulur.
     let brainBusy = false;
     handle('brainInstall', async () => {
@@ -190,9 +194,11 @@ else
       if (brainBusy) return { ok: false, code: 'install', detail: 'busy' };
       brainBusy = true;
       try {
-        return await installBrain(vault, (step) => win?.webContents.send('brainStep', step));
+        const send = (step: string) => win && !win.isDestroyed() && win.webContents.send('brainStep', step);
+        return await installBrain(vault, send);
       } finally {
         brainBusy = false;
+        if (win && !win.isDestroyed()) win.webContents.send('brainStep', '');
       }
     });
     handle('runSetup', (tool: ToolId, action: 'install' | 'login', cols: number, rows: number) => {
