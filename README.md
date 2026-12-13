@@ -27,8 +27,8 @@ Claude Code, Codex ve Antigravity ajanlarını tek pencerede yöneten masaüstü
 
 Gerekenler: Node.js 24+, git ve en az bir ajan aracı ([Claude Code](https://claude.com/claude-code), Codex ya da Antigravity). Her araç kendi aboneliğinle çalışır; uygulama şifre ya da anahtar saklamaz. İlk açılıştaki sihirbaz kurulu ve giriş yapılmış olanları gösterir.
 
-    git clone https://github.com/meteciftci/ajan-ofisi.git
-    cd ajan-ofisi/app
+    git clone https://github.com/meteciftci/meowdesk.git
+    cd meowdesk/app
     npm install
     npm start
 
