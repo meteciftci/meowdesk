@@ -221,5 +221,11 @@
   "brainCompactConfirm": "Eski girdiler arşiv dosyasına taşınacak ve kasadaki dosya kısalacak. Hiçbir şey silinmez. Devam edilsin mi?",
   "brainCompacted": "Sıkıştırıldı.",
   "brainWithinLimit": "Dosyalar sınır içinde.",
-  "brainCompactFail": "Sıkıştırma tamamlanamadı; dosyalar hâlâ sınırı aşıyor."
+  "brainCompactFail": "Sıkıştırma tamamlanamadı; dosyalar hâlâ sınırı aşıyor.",
+  "importSession": "Oturumu içe aktar",
+  "importHint": "Claude Code'un bu bilgisayardaki oturumlarından birini Meowdesk'te sürdür.",
+  "importNone": "İçe aktarılacak oturum bulunamadı.",
+  "importBusy": "Bu oturum az önce kullanılmış; başka yerde hâlâ çalışıyor olabilir. Kopya olarak açmak daha güvenli.",
+  "importFork": "Kopya olarak aç",
+  "importResume": "Sürdür"
 }

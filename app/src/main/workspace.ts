@@ -41,7 +41,7 @@ export function createWorkspace({ store, agents, root, hooks, mcp, changed }: Op
       custom: string,
       cols: number,
       rows: number,
-      { task = '', id = agents.newId(), choice, parent }: { task?: string; id?: string; choice?: Hire; parent?: string } = {},
+      { task = '', id = agents.newId(), choice, parent, resume }: { task?: string; id?: string; choice?: Hire; parent?: string; resume?: { id: string; fork: boolean } } = {},
     ) =>
       serial(async () => {
         const live = agents.sessions().filter((s) => s.project === project && s.status !== 'exited');
@@ -50,7 +50,7 @@ export function createWorkspace({ store, agents, root, hooks, mcp, changed }: Op
         const lead = Boolean(choice);
         const taken = !lead && live.some((s) => s.kind !== 'shell' && !s.worktree);
         const tools = choice ? mcp.args(choice.kind, id) : [];
-        const command = launch(kind, custom, store.settings, hooks, { task, tools, choice });
+        const command = launch(kind, custom, store.settings, hooks, { task, tools, choice, resume });
         if (!command) return null;
         const own =
           store.settings.worktrees && kind !== 'shell' && taken

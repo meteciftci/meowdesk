@@ -18,6 +18,7 @@ import { createStore } from './store.ts';
 import { createWorkspace } from './workspace.ts';
 import { TOOL_IDS, checkTools, setupCommand } from './tools.ts';
 import { brainStatus, findVault, installBrain } from './beyin.ts';
+import { listClaudeSessions, validId } from './claude-sessions.ts';
 import { alone, brainCompact, brainHealth, brainMemory, brainSync } from './brain-ops.ts';
 import { brainNote, brainOverview, brainSearch } from './brain-read.ts';
 
@@ -166,6 +167,19 @@ else
       store.update({ manager: picked });
       changed();
       return workspace.start(project, picked.kind, '', cols, rows, { choice: picked });
+    });
+    handle('claudeSessions', () => listClaudeSessions(homedir()));
+    // Kimlikten çalışma klasörü ana süreçte yeniden bulunur; arayüz klasör veremez.
+    handle('importSession', async (id: unknown, fork: unknown, cols: number, rows: number) => {
+      if (!validId(id) || !room()) return null;
+      const found = listClaudeSessions(homedir()).find((s) => s.id === id);
+      if (!found) return null;
+      const keep = store.settings.manager;
+      const choice: Hire = { kind: 'claude', model: '', effort: '', mode: keep.mode };
+      store.add(found.cwd);
+      const started = await workspace.start(found.cwd, 'claude', '', cols, rows, { choice, resume: { id, fork: fork === true } });
+      changed();
+      return started;
     });
     handle('models', (kind: Hire['kind']) => (['claude', 'codex', 'agy'].includes(kind) ? listModels(kind, store.settings.paths) : []));
     handle('checkTools', () => checkTools(store.settings.paths));

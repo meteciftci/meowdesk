@@ -17,7 +17,7 @@ export function launch(
   custom: string,
   settings: Settings,
   hooks: Record<'claude' | 'codex' | 'agy', string[]>,
-  { tools = [], task = '', choice }: { tools?: string[]; task?: string; choice?: Hire } = {},
+  { tools = [], task = '', choice, resume }: { tools?: string[]; task?: string; choice?: Hire; resume?: { id: string; fork: boolean } } = {},
 ): Launch | null {
   // İlk görev argüman olarak verilir; terminale yazılsaydı bir güven sorusunu yanıtlayabilirdi.
   const first = task ? ['--', task] : [];
@@ -33,7 +33,9 @@ export function launch(
   if (kind === 'claude') {
     const permission = choice?.mode || settings.claudeMode;
     const mode = permission ? ['--permission-mode', permission] : [];
-    return { name: 'Claude', file, args: [...hooks.claude, ...tools, ...model('--model', picked), ...model('--effort', effort), ...mode, ...first] };
+    // İçe aktarılan oturum kendi modeliyle sürer; kimlik biçimi çağıran tarafta doğrulanır.
+    const again = resume ? ['--resume', resume.id, ...(resume.fork ? ['--fork-session'] : [])] : [];
+    return { name: 'Claude', file, args: [...hooks.claude, ...tools, ...again, ...model('--model', picked), ...model('--effort', effort), ...mode, ...first] };
   }
   if (kind === 'codex') {
     const level = effort ? ['-c', `model_reasoning_effort="${effort}"`] : [];

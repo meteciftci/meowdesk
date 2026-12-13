@@ -206,6 +206,14 @@ export interface BrainSync {
   warnings: number;
   conflicts: number;
 }
+// Diskteki bir Claude Code oturumu (içe aktarmak için).
+export interface ClaudeSession {
+  id: string;
+  cwd: string;
+  title: string;
+  updated: number;
+}
+
 export type BrainStep = 'download' | 'verify' | 'unpack' | 'install' | 'check';
 export interface BrainResult {
   ok: boolean;
@@ -242,6 +250,8 @@ export interface Api {
   brainMemory(): Promise<BrainMemory | null>;
   brainCompact(): Promise<BrainMemory | null>;
   brainSync(): Promise<BrainSync | null>;
+  claudeSessions(): Promise<ClaudeSession[]>;
+  importSession(id: string, fork: boolean, cols: number, rows: number): Promise<string | null>;
   onBrainStep(listener: (step: BrainStep | '') => void): () => void;
   runSetup(tool: ToolId, action: 'install' | 'login', cols: number, rows: number): Promise<string | null>;
   closeSession(id: string): Promise<void>;

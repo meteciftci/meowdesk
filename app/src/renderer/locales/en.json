@@ -221,5 +221,11 @@
   "brainCompactConfirm": "Old entries will move to the archive file and the vault file will get shorter. Nothing is deleted. Continue?",
   "brainCompacted": "Compacted.",
   "brainWithinLimit": "Files are within the limit.",
-  "brainCompactFail": "Compacting did not finish; the files are still over the limit."
+  "brainCompactFail": "Compacting did not finish; the files are still over the limit.",
+  "importSession": "Import a session",
+  "importHint": "Continue one of this computer's Claude Code sessions in Meowdesk.",
+  "importNone": "No session to import was found.",
+  "importBusy": "This session was used moments ago and may still be running elsewhere. Opening a copy is safer.",
+  "importFork": "Open as copy",
+  "importResume": "Resume"
 }

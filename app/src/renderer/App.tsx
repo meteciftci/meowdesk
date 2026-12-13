@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { type AgentKind, type Hire, type Language, type Session, type State } from '../shared/types.ts';
+import { type AgentKind, type ClaudeSession, type Hire, type Language, type Session, type State } from '../shared/types.ts';
 import { Icon, Mark, SleepyCat, type IconName } from './Icons.tsx';
 import { Logo } from './Logos.tsx';
 import { Confirm } from './Confirm.tsx';
 import { HireDialog } from './HireDialog.tsx';
+import { ImportDialog } from './ImportDialog.tsx';
 import en from './locales/en.json';
 import tr from './locales/tr.json';
 import { Office } from './office/Office.tsx';
@@ -44,6 +45,7 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [brainOpen, setBrainOpen] = useState(false);
   const [hiring, setHiring] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [panes, setPanes] = useState<Record<string, Panes>>({});
@@ -123,6 +125,15 @@ export function App() {
     setHiring(false);
     void open(window.meow.hire(project!, choice, 80, 24));
   };
+  const importOne = async (found: ClaudeSession, fork: boolean) => {
+    setImporting(false);
+    const id = await window.meow.importSession(found.id, fork, 80, 24);
+    setNotice(id ? '' : t.limitReached);
+    if (id) {
+      setSelected(found.cwd);
+      place(found.cwd, id, 0);
+    }
+  };
   const hired = sessions.some((s) => s.lead && s.status !== 'exited');
 
   const addProject = () => void window.meow.addProject().then((dir) => dir && setSelected(dir));
@@ -153,9 +164,14 @@ export function App() {
           <section className="group">
             <header className="group-head">
               <h2>{t.projects}</h2>
-              <button className="icon-btn" title={t.addProject} onClick={addProject}>
-                <Icon name="plus" size={14} />
-              </button>
+              <span className="head-actions">
+                <button className="icon-btn" title={t.importSession} aria-label={t.importSession} onClick={() => setImporting(true)}>
+                  <Icon name="arrow" size={14} />
+                </button>
+                <button className="icon-btn" title={t.addProject} onClick={addProject}>
+                  <Icon name="plus" size={14} />
+                </button>
+              </span>
             </header>
             <ul className="list">
               {state.projects.map((dir) => (
@@ -357,6 +373,7 @@ export function App() {
       {removing && (
         <Confirm message={t.confirmRemove} action={t.removeProject} t={t} onConfirm={() => void window.meow.removeProject(removing)} onClose={() => setRemoving(null)} />
       )}
+      {importing && <ImportDialog t={t} onImport={(s, fork) => void importOne(s, fork)} onClose={() => setImporting(false)} />}
       {hiring && project && <HireDialog settings={state.settings} t={t} onHire={hire} onClose={() => setHiring(false)} />}
       {brainOpen && <BrainPanel t={t} onClose={() => setBrainOpen(false)} onSettings={() => (setBrainOpen(false), setSettingsOpen(true))} />}
       {settingsOpen && <SettingsDialog settings={state.settings} projects={state.projects} autoApprove={state.autoApprove} t={t} onClose={() => setSettingsOpen(false)} />}
