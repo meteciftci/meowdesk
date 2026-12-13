@@ -1,4 +1,4 @@
-// Ajan Ofisi · 3D ofis sahnesi ("opus" tasarımı); web sürümündeki public/scene.js'den taşındı.
+// Ajan Ofisi · 3D ofis sahnesi ("opus" tasarımı); ilk web sürümünden taşındı (git geçmişinde).
 // Veri sözleşmesi asıl uygulamayla aynı: app.js `window.officeActors = { project, actors: [...] }` bırakır,
 // burası yalnız okur ve çizer. Her oyuncu: { id, kind: 'lead'|'agent', role, name, status, lines: [] }.
 import * as THREE from 'three';
