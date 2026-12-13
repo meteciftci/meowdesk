@@ -1,0 +1,37 @@
+# Windows paketini Windows sunucusunda derleyip var olan release'e ekler (node-pty yerel modül, Mac'ten derlenemez).
+name: windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Dosyaların ekleneceği release etiketi
+        required: true
+        default: v0.1.0
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npx tsc
+      - run: npx electron-vite build
+      - run: npx electron-builder --win --x64 --publish never
+      - name: Release'e ekle
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.tag }}" release/*-setup.exe release/*-win.zip --clobber

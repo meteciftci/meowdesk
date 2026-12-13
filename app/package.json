@@ -33,7 +33,8 @@
     "typecheck": "tsc",
     "postinstall": "node -e \"for (const a of ['arm64','x64']) try { require('fs').chmodSync('node_modules/node-pty/prebuilds/darwin-'+a+'/spawn-helper', 0o755) } catch {}\"",
     "dist": "tsc && electron-vite build && electron-builder --mac -c.mac.notarize=true",
-    "pack": "tsc && electron-vite build && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --dir"
+    "pack": "tsc && electron-vite build && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --dir",
+    "dist:win": "tsc && electron-vite build && electron-builder --win --x64"
   },
   "author": "Mete Çiftçi",
   "description": "Claude Code, Codex ve Antigravity ajanları için kedili ofis arayüzü",
@@ -78,6 +79,31 @@
     },
     "dmg": {
       "icon": "build/icon.icns"
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": true,
+      "artifactName": "Meowdesk-${version}-x64-win.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "artifactName": "Meowdesk-${version}-x64-setup.${ext}"
     }
   }
 }
