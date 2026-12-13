@@ -149,6 +149,23 @@ export interface Settings {
   notifyDone: boolean;
   paths: PerAgent;
   custom: CustomTool[];
+  // İkinci Beyin kasasının klasörü; boşsa ev dizininde aranır.
+  brainVault: string;
+}
+
+export interface BrainStatus {
+  vault: string;
+  version: string;
+  // GitHub'daki son kararlı sürüm; ağ yoksa boş.
+  latest: string;
+  update: boolean;
+  python: boolean;
+}
+export type BrainStep = 'download' | 'verify' | 'unpack' | 'install' | 'check';
+export interface BrainResult {
+  ok: boolean;
+  code: 'installed' | 'updated' | 'vault' | 'python' | 'network' | 'checksum' | 'unpack' | 'install';
+  detail: string;
 }
 
 export interface State {
@@ -170,6 +187,10 @@ export interface Api {
   hire(project: string, choice: Hire, cols: number, rows: number): Promise<string | null>;
   models(kind: Hire['kind']): Promise<ModelOption[]>;
   checkTools(): Promise<ToolStatus[]>;
+  brainStatus(): Promise<BrainStatus>;
+  brainChoose(): Promise<string | null>;
+  brainInstall(): Promise<BrainResult>;
+  onBrainStep(listener: (step: BrainStep) => void): () => void;
   runSetup(tool: ToolId, action: 'install' | 'login', cols: number, rows: number): Promise<string | null>;
   closeSession(id: string): Promise<void>;
   input(id: string, data: string): void;

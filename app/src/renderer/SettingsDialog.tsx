@@ -3,6 +3,7 @@ import type { Language, Settings } from '../shared/types.ts';
 import type { Texts } from './App.tsx';
 import { Icon, type IconName } from './Icons.tsx';
 import { Logo } from './Logos.tsx';
+import { Brain } from './Brain.tsx';
 import { Tools } from './Tools.tsx';
 
 const AGENTS = ['claude', 'codex', 'agy'] as const;
@@ -70,8 +71,8 @@ function ModelSelect({ kind, value, t, save }: { kind: (typeof AGENTS)[number]; 
   );
 }
 
-type Tab = 'agents' | 'tools' | 'notify' | 'look';
-const ICONS: Record<Tab, IconName> = { agents: 'bot', tools: 'wrench', notify: 'bell', look: 'palette' };
+type Tab = 'agents' | 'tools' | 'brain' | 'notify' | 'look';
+const ICONS: Record<Tab, IconName> = { agents: 'bot', tools: 'wrench', brain: 'list', notify: 'bell', look: 'palette' };
 
 interface Props {
   settings: Settings;
@@ -92,7 +93,7 @@ export function SettingsDialog({ settings, projects, autoApprove, t, onClose }: 
     dialog.current?.focus();
   }, []);
   const set = (change: Partial<Settings>) => window.meow.setSettings(change);
-  const tabs: Record<Tab, string> = { agents: t.tabAgents, tools: t.tabTools, notify: t.tabNotify, look: t.tabLook };
+  const tabs: Record<Tab, string> = { agents: t.tabAgents, tools: t.tabTools, brain: t.tabBrain, notify: t.tabNotify, look: t.tabLook };
 
   const addCustom = () => {
     if (!name.trim() || !command.trim()) return;
@@ -222,6 +223,13 @@ export function SettingsDialog({ settings, projects, autoApprove, t, onClose }: 
                 </div>
               </section>
             </>
+          )}
+
+          {tab === 'brain' && (
+            <section className="panel">
+              <h3>{t.brainTitle}</h3>
+              <Brain t={t} settings={settings} />
+            </section>
           )}
 
           {tab === 'notify' && (

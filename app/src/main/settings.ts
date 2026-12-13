@@ -16,6 +16,7 @@ export const DEFAULTS: Settings = {
   notifyDone: true,
   paths: { claude: '', codex: '', agy: '' },
   custom: [],
+  brainVault: '',
 };
 
 const text = (v: unknown, fallback: string) => (typeof v === 'string' ? v.trim().slice(0, 500) : fallback);
@@ -55,6 +56,7 @@ export function merge(base: Partial<Settings>, change: any): Settings {
     notifyApproval: flag(change.notifyApproval, b.notifyApproval),
     notifyDone: flag(change.notifyDone, b.notifyDone),
     paths: tools(change.paths, b.paths),
+    brainVault: text(change.brainVault, b.brainVault),
     custom: Array.isArray(change.custom)
       ? change.custom
           .map((c: any) => ({ id: text(c?.id, ''), name: text(c?.name, ''), command: text(c?.command, '') }))

@@ -17,6 +17,7 @@ import { handle as answerMcp, prepareMcp } from './mcp.ts';
 import { createStore } from './store.ts';
 import { createWorkspace } from './workspace.ts';
 import { TOOL_IDS, checkTools, setupCommand } from './tools.ts';
+import { brainStatus, findVault, installBrain } from './beyin.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 let win: BrowserWindow | null = null;
@@ -166,6 +167,34 @@ else
     });
     handle('models', (kind: Hire['kind']) => (['claude', 'codex', 'agy'].includes(kind) ? listModels(kind, store.settings.paths) : []));
     handle('checkTools', () => checkTools(store.settings.paths));
+    handle('brainStatus', () => brainStatus(store.settings.brainVault));
+    handle('brainChoose', async () => {
+      const result = await dialog.showOpenDialog(win!, {
+        title: texts().brainChoose,
+        message: texts().brainChoose,
+        buttonLabel: texts().brainChooseButton,
+        properties: ['openDirectory', 'createDirectory'],
+        defaultPath: store.settings.brainVault || homedir(),
+      });
+      const [dir] = result.filePaths;
+      if (!dir) return null;
+      store.update({ brainVault: dir });
+      changed();
+      return dir;
+    });
+    // Kurulu kasa varsa o güncellenir; yoksa seçilen klasöre kurulur.
+    let brainBusy = false;
+    handle('brainInstall', async () => {
+      const vault = findVault(store.settings.brainVault) || store.settings.brainVault;
+      if (!vault) return { ok: false, code: 'vault', detail: '' };
+      if (brainBusy) return { ok: false, code: 'install', detail: 'busy' };
+      brainBusy = true;
+      try {
+        return await installBrain(vault, (step) => win?.webContents.send('brainStep', step));
+      } finally {
+        brainBusy = false;
+      }
+    });
     handle('runSetup', (tool: ToolId, action: 'install' | 'login', cols: number, rows: number) => {
       if (!TOOL_IDS.includes(tool) || (action !== 'install' && action !== 'login')) return null;
       const command = setupCommand(tool, action, store.settings.paths);
