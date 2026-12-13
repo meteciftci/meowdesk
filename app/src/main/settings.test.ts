@@ -22,6 +22,6 @@ test('ayarlar komut satırına geçer', () => {
 
 test('giriş komutu elle verilen yolu tırnaklar', () => {
   assert.strictEqual(setupCommand('claude', 'login', DEFAULTS.paths), 'claude auth login');
-  assert.strictEqual(setupCommand('codex', 'login', { ...DEFAULTS.paths, codex: "/a b/codex" }), "'/a b/codex' login");
+  assert.strictEqual(setupCommand('codex', 'login', { ...DEFAULTS.paths, codex: "/a b/codex" }), process.platform === 'win32' ? '"/a b/codex" login' : "'/a b/codex' login");
   assert.strictEqual(setupCommand('git', 'login', DEFAULTS.paths), undefined);
 });

@@ -15,6 +15,7 @@ function repo(name: string) {
   execFileSync('git', ['init', '-q', '-b', 'main', dir]);
   git(dir, 'config', 'user.name', 't');
   git(dir, 'config', 'user.email', 't@t');
+  git(dir, 'config', 'core.autocrlf', 'false'); // Windows'ta satır sonları değişmesin
   writeFileSync(path.join(dir, 'a.txt'), 'bir\niki\n');
   git(dir, 'add', '-A');
   git(dir, 'commit', '-qm', 'ilk');
