@@ -18,6 +18,7 @@ import { createStore } from './store.ts';
 import { createWorkspace } from './workspace.ts';
 import { TOOL_IDS, checkTools, setupCommand } from './tools.ts';
 import { brainStatus, findVault, installBrain } from './beyin.ts';
+import { alone, brainCompact, brainHealth, brainMemory, brainSync } from './brain-ops.ts';
 import { brainNote, brainOverview, brainSearch } from './brain-read.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -185,6 +186,10 @@ else
     });
     handle('brainOverview', () => brainOverview(findVault(store.settings.brainVault)));
     handle('brainSearch', (query: string) => brainSearch(findVault(store.settings.brainVault), String(query)));
+    handle('brainHealth', () => brainHealth(findVault(store.settings.brainVault)));
+    handle('brainMemory', () => brainMemory(findVault(store.settings.brainVault)));
+    handle('brainCompact', () => brainCompact(findVault(store.settings.brainVault)));
+    handle('brainSync', () => brainSync(findVault(store.settings.brainVault)));
     handle('brainNote', (source: string) => brainNote(findVault(store.settings.brainVault), String(source)));
     // Kurulu kasa varsa o güncellenir; yoksa seçilen klasöre kurulur.
     let brainBusy = false;
@@ -195,7 +200,8 @@ else
       brainBusy = true;
       try {
         const send = (step: string) => win && !win.isDestroyed() && win.webContents.send('brainStep', step);
-        return await installBrain(vault, send);
+        // Eşitleme ve sıkıştırmayla aynı kuyrukta: kasaya aynı anda iki yazıcı girmez.
+        return await alone(() => installBrain(vault, send));
       } finally {
         brainBusy = false;
         if (win && !win.isDestroyed()) win.webContents.send('brainStep', '');
@@ -223,7 +229,9 @@ else
       changed();
     });
     on('setSettings', (change: Partial<Settings>) => {
-      store.update(change);
+      // Kasa klasörü yalnız sistem klasör seçicisinden (brainChoose) gelir; burada beyin.py çalıştırılacak yer seçilemez.
+      const { brainVault: _ignored, ...safe } = change ?? {};
+      store.update(safe);
       buildMenu();
       buildTray();
       changed();

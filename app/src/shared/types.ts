@@ -176,6 +176,36 @@ export interface BrainNote {
   source: string;
   text: string;
 }
+export interface BrainHealth {
+  status: string;
+  sync: string;
+  pendingEvents: number;
+  missingReceipts: number;
+  secretsRedacted: number;
+  modelCalls: boolean;
+  updates: string;
+  // Boyut sınırını aşan companion dosyaları.
+  memoryOver: string[];
+  inbox: number;
+  openTasks: number;
+  staleTasks: number;
+  openThreads: number;
+  staleThreads: number;
+  recent: { source: string; title: string }[];
+  advice: string[];
+}
+export interface BrainMemory {
+  files: { name: string; chars: number; limit: number; moved: number; status: string }[];
+  // false: yalnız önizleme; true: sıkıştırma yapıldı.
+  applied: boolean;
+  reason: string;
+}
+export interface BrainSync {
+  status: string;
+  indexed: number;
+  warnings: number;
+  conflicts: number;
+}
 export type BrainStep = 'download' | 'verify' | 'unpack' | 'install' | 'check';
 export interface BrainResult {
   ok: boolean;
@@ -208,6 +238,10 @@ export interface Api {
   brainOverview(): Promise<BrainOverview>;
   brainSearch(query: string): Promise<BrainHit[]>;
   brainNote(source: string): Promise<BrainNote | null>;
+  brainHealth(): Promise<BrainHealth | null>;
+  brainMemory(): Promise<BrainMemory | null>;
+  brainCompact(): Promise<BrainMemory | null>;
+  brainSync(): Promise<BrainSync | null>;
   onBrainStep(listener: (step: BrainStep | '') => void): () => void;
   runSetup(tool: ToolId, action: 'install' | 'login', cols: number, rows: number): Promise<string | null>;
   closeSession(id: string): Promise<void>;

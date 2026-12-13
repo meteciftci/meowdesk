@@ -2,6 +2,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { BrainHit, BrainNote, BrainOverview } from '../shared/types.ts';
 import type { Texts } from './App.tsx';
+import { MemoryTab, StatusTab } from './BrainOps.tsx';
 import { Icon } from './Icons.tsx';
 
 // Markdown'ın küçük bir bölümü: başlık, madde, **kalın**, `kod`, [[bağlantı]]. HTML üretmez.
@@ -77,11 +78,13 @@ export function BrainPanel({ t, onClose, onSettings }: { t: Texts; onClose: () =
   const [hits, setHits] = useState<BrainHit[] | null>(null);
   const [note, setNote] = useState<BrainNote | null>(null);
   const [missing, setMissing] = useState('');
+  const [tab, setTab] = useState<'home' | 'status' | 'memory'>('home');
   const latest = useRef(0);
 
   useEffect(() => void window.meow.brainOverview().then(setOverview), []);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    // Onay penceresi açıkken Escape yalnız onu kapatır.
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('dialog[open]') && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
@@ -147,6 +150,15 @@ export function BrainPanel({ t, onClose, onSettings }: { t: Texts; onClose: () =
       {vault && (
         <>
           {!note && (
+            <div className="segmented brain-tabs" role="tablist">
+              {(['home', 'status', 'memory'] as const).map((k) => (
+                <button key={k} role="tab" aria-selected={k === tab} className={k === tab ? 'on' : ''} onClick={() => (opened.current++, setMissing(''), setTab(k), setQuery(''))}>
+                  {k === 'home' ? t.brainTabHome : k === 'status' ? t.brainTabStatus : t.brainTabMemory}
+                </button>
+              ))}
+            </div>
+          )}
+          {!note && tab === 'home' && (
             <input
               className="input brain-search"
               type="search"
@@ -165,7 +177,7 @@ export function BrainPanel({ t, onClose, onSettings }: { t: Texts; onClose: () =
                 <Markdown text={note.text} open={(n) => void openName(n)} />
               </>
             )}
-            {!note && hits && (
+            {!note && tab === 'home' && hits && (
               <ul className="brain-hits">
                 {hits.length === 0 && <li className="panel-note">{t.brainNoResults}</li>}
                 {hits.map((h) => (
@@ -179,7 +191,9 @@ export function BrainPanel({ t, onClose, onSettings }: { t: Texts; onClose: () =
                 ))}
               </ul>
             )}
-            {!note && !hits && (
+            {!note && tab === 'status' && <StatusTab t={t} openNote={(s) => void show(s)} />}
+            {!note && tab === 'memory' && <MemoryTab t={t} />}
+            {!note && tab === 'home' && !hits && (
               <>
                 {empty && <p className="panel-note">{t.brainEmpty}</p>}
                 {overview.threads && (
