@@ -1,5 +1,5 @@
 // Claude Code'un diske yazdığı oturumları listeler (salt okunur): ~/.claude/projects/<klasör>/<id>.jsonl
-import { closeSync, existsSync, fstatSync, openSync, readSync, readdirSync, statSync } from 'node:fs';
+import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ClaudeSession } from '../shared/types.ts';
 
@@ -48,24 +48,54 @@ function chunk(file: string, size: number, from: 'start' | 'end'): string {
 // Klasör adı çalışma klasörünün kodlanmış hâlidir; oturum o klasörde sürdürülebilir.
 export const encodeDir = (cwd: string) => cwd.replace(/[^a-zA-Z0-9]/g, '-');
 
-// Oturum sonradan taşınmış/yeniden adlandırılmış klasörde sürmüş olabilir: son klasör geçerlidir.
-export function lastCwd(text: string): string {
-  let cwd = '';
+// Kayıttaki klasörler en yeniden eskiye. Kabuk alt klasöre geçmiş ya da klasör taşınmış olabilir.
+export function cwds(text: string): string[] {
+  const all: string[] = [];
   for (const line of text.split('\n')) {
     if (!line.startsWith('{')) continue;
     try {
       const row = JSON.parse(line) as { cwd?: unknown };
-      if (typeof row.cwd === 'string') cwd = row.cwd;
+      if (typeof row.cwd === 'string' && all.at(-1) !== row.cwd) all.push(row.cwd);
     } catch {
       // yarım satır
     }
   }
-  return cwd;
+  return [...new Set(all.reverse())];
+}
+export const lastCwd = (text: string) => cwds(text)[0] ?? '';
+
+// Claude masaüstü uygulamasının kendi kaydı: kullanıcının verdiği başlık ve klasör.
+interface Desktop {
+  title: string;
+  cwd: string;
+}
+export function desktopSessions(home: string): Map<string, Desktop> {
+  const out = new Map<string, Desktop>();
+  const root = join(home, 'Library', 'Application Support', 'Claude', 'claude-code-sessions');
+  try {
+    for (const a of readdirSync(root)) {
+      for (const b of readdirSync(join(root, a))) {
+        for (const f of readdirSync(join(root, a, b))) {
+          if (!f.startsWith('local_') || !f.endsWith('.json')) continue;
+          try {
+            const d = JSON.parse(readFileSync(join(root, a, b, f), 'utf8')) as { cliSessionId?: unknown; title?: unknown; cwd?: unknown };
+            if (validId(d.cliSessionId)) out.set(d.cliSessionId, { title: typeof d.title === 'string' ? d.title : '', cwd: typeof d.cwd === 'string' ? d.cwd : '' });
+          } catch {
+            // bozuk kayıt
+          }
+        }
+      }
+    }
+  } catch {
+    // masaüstü uygulaması yok ya da başka sistem
+  }
+  return out;
 }
 
 export function listClaudeSessions(home: string): ClaudeSession[] {
   const root = join(home, '.claude', 'projects');
   const found: ClaudeSession[] = [];
+  const desk = desktopSessions(home);
   let dirs: string[] = [];
   try {
     dirs = readdirSync(root);
@@ -91,11 +121,11 @@ export function listClaudeSessions(home: string): ClaudeSession[] {
     for (const f of files) {
       try {
         const first = readHead(chunk(f.file, HEAD, 'start'));
-        const title = first.title;
-        // Önce son klasör, klasör adıyla uyuşan ve var olan ilk aday seçilir.
-        const cwd = [lastCwd(chunk(f.file, HEAD, 'end')), first.cwd].find((c) => c && encodeDir(c) === dir && existsSync(c));
-        if (!cwd || !title) continue;
-        found.push({ id: f.id, cwd, title, updated: f.mtime });
+        const known = desk.get(f.id);
+        // Klasör adıyla uyuşan ve var olan en yeni klasör seçilir; kabuk alt klasöre geçmiş olabilir.
+        const cwd = [known?.cwd ?? '', ...cwds(chunk(f.file, HEAD, 'end')), first.cwd].find((c) => c && encodeDir(c) === dir && existsSync(c));
+        if (!cwd) continue;
+        found.push({ id: f.id, cwd, title: known?.title || first.title || f.id.slice(0, 8), updated: f.mtime });
       } catch {
         // okunamayan kayıt listeye girmez
       }

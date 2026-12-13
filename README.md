@@ -32,6 +32,13 @@ Gerekenler: Node.js 24+, git ve en az bir ajan aracı ([Claude Code](https://cla
     npm install
     npm start
 
+Uygulama olarak paketlemek için (`app/release/` altına yazılır):
+
+    npm run pack    # yalnız .app, imzasız; kendi bilgisayarında denemek için
+    npm run dist    # imzalı ve noter onaylı .dmg + .zip
+
+`dist` için anahtar zincirinde bir "Developer ID Application" sertifikası ve ortam değişkenleri gerekir: `APPLE_KEYCHAIN_PROFILE` (`xcrun notarytool store-credentials` ile kaydedilen profil adı) ya da `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`.
+
 ## Bilinmesi gerekenler
 
 - Gerçek komut satırı araçları gömülü terminalde çalışır; durum ve onaylar her oturuma özel kancalarla gelir. Global araç ayarların değiştirilmez.

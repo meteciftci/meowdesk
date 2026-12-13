@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { encodeDir, lastCwd, listClaudeSessions, readHead, validId } from './claude-sessions.ts';
+import { cwds, encodeDir, lastCwd, listClaudeSessions, readHead, validId } from './claude-sessions.ts';
 
 const ID = '50e50cf4-ba46-49a8-802f-e4d943918a38';
 
@@ -52,4 +52,23 @@ test('klasör adıyla uyuşmayan kayıt listelenmez', () => {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, `${ID}.jsonl`), JSON.stringify({ type: 'user', cwd: work, message: { content: 'selam' } }) + '\n');
   assert.deepEqual(listClaudeSessions(home), []);
+});
+
+test('cwds en yeniden eskiye benzersiz klasörleri verir', () => {
+  assert.deepEqual(cwds(['{"cwd":"/a"}', '{"cwd":"/b"}', '{"cwd":"/a"}'].join('\n')), ['/a', '/b']);
+});
+
+test('başlıksız ya da alt klasöre geçmiş oturum da listelenir; masaüstü başlığı öncelikli', () => {
+  const home = mkdtempSync(join(tmpdir(), 'md-home-'));
+  const work = mkdtempSync(join(tmpdir(), 'md-work-'));
+  const dir = join(home, '.claude', 'projects', encodeDir(work));
+  mkdirSync(dir, { recursive: true });
+  const rows = [{ type: 'user', cwd: '/eski/ad', message: { content: [] } }, { type: 'x', cwd: work }, { type: 'x', cwd: join(work, 'alt') }];
+  writeFileSync(join(dir, `${ID}.jsonl`), rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
+  assert.equal(listClaudeSessions(home)[0]!.cwd, work);
+  assert.equal(listClaudeSessions(home)[0]!.title, ID.slice(0, 8));
+  const desk = join(home, 'Library', 'Application Support', 'Claude', 'claude-code-sessions', 'a', 'b');
+  mkdirSync(desk, { recursive: true });
+  writeFileSync(join(desk, 'local_1.json'), JSON.stringify({ cliSessionId: ID, title: 'Benim adım', cwd: work }));
+  assert.equal(listClaudeSessions(home)[0]!.title, 'Benim adım');
 });
