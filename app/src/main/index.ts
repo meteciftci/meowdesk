@@ -103,7 +103,7 @@ else
       changed,
       data: (id, chunk) => send('data', id, chunk),
       asked: (session, approval) => {
-        if (store.settings.notifyApproval) notify(`${texts().approvalNeeded}: ${path.basename(session.project)}`, `${approval.app ? `${texts().openAgent}:` : approval.tool} ${approval.detail}`);
+        if (store.settings.notifyApproval) notify(`${texts().approvalNeeded}: ${path.basename(session.project)}`, `${approval.app ? `${approval.tool === 'dismiss_agent' ? texts().dismissAgent : texts().openAgent}:` : approval.tool} ${approval.detail}`);
       },
     });
 
@@ -118,8 +118,13 @@ else
       room,
       autoApprove: (project) => store.autoApprove.includes(project),
       ask: agents.ask,
-      open: async (project, kind, task, id, parent) => {
-        if (!room() || !(await workspace.start(project, kind, '', 100, 30, { task, id, parent }))) throw new Error('could not start');
+      open: async (project, kind, task, id, parent, extra) => {
+        if (!room() || !(await workspace.start(project, kind, '', 100, 30, { task, id, parent, extra }))) throw new Error('could not start');
+      },
+      defaultKind: () => store.settings.workerKind,
+      close: (id) => {
+        agents.close(id);
+        void workspace.sweep();
       },
       diff: async (worktree) => (await workspace.review(worktree))?.files ?? null,
       send: workspace.send,
@@ -168,6 +173,13 @@ else
       store.update({ manager: picked });
       changed();
       return workspace.start(project, picked.kind, '', cols, rows, { choice: picked });
+    });
+    handle('renameSession', (id: string, label: string) => {
+      const session = agents.sessions().find((s) => s.id === id);
+      if (!session || typeof label !== 'string') return;
+      const clean = label.replace(/[\x00-\x1f\x7f]/g, ' ').trim().slice(0, 40);
+      session.label = clean || undefined;
+      changed();
     });
     handle('claudeSessions', () => listClaudeSessions(homedir()));
     // Kimlikten çalışma klasörü ana süreçte yeniden bulunur; arayüz klasör veremez.

@@ -56,7 +56,7 @@ export function Pane({ session, title, approvals, focused, t, onFocus }: Props) 
               <div className="approval-head">
                 <Icon name="shield" />
                 <span>{t.approval}</span>
-                <b>{a.app ? t.openAgent : a.tool}</b>
+                <b>{a.app ? (a.tool === 'dismiss_agent' ? t.dismissAgent : t.openAgent) : a.tool}</b>
               </div>
               <code>{a.detail}</code>
               <div className="approval-actions">

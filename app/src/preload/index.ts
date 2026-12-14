@@ -26,6 +26,7 @@ const api: Api = {
   brainCompact: () => ipcRenderer.invoke('brainCompact'),
   brainSync: () => ipcRenderer.invoke('brainSync'),
   claudeSessions: () => ipcRenderer.invoke('claudeSessions'),
+  renameSession: (id, label) => ipcRenderer.invoke('renameSession', id, label),
   importSession: (id, fork, cols, rows) => ipcRenderer.invoke('importSession', id, fork, cols, rows),
   onBrainStep: (listener) => listen('brainStep', listener),
   runSetup: (tool, action, cols, rows) => ipcRenderer.invoke('runSetup', tool, action, cols, rows),

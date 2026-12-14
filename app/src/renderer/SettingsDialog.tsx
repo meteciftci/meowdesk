@@ -157,6 +157,14 @@ export function SettingsDialog({ settings, projects, autoApprove, t, onClose }: 
                     <option value="plan">{t.modePlan}</option>
                   </select>
                 </Field>
+                <Field label={t.workerKind} hint={t.workerKindHint}>
+                  <select className="input" value={settings.workerKind} onChange={(e) => set({ workerKind: e.target.value as Settings['workerKind'] })}>
+                    <option value="">{t.workerKindAuto}</option>
+                    <option value="claude">Claude Code</option>
+                    <option value="codex">Codex</option>
+                    <option value="agy">Antigravity</option>
+                  </select>
+                </Field>
                 <Field label={t.claudeRemote} hint={t.claudeRemoteHint}>
                   <Switch checked={settings.claudeRemote} onChange={(v) => set({ claudeRemote: v })} />
                 </Field>

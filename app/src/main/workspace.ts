@@ -41,7 +41,7 @@ export function createWorkspace({ store, agents, root, hooks, mcp, changed }: Op
       custom: string,
       cols: number,
       rows: number,
-      { task = '', id = agents.newId(), choice, parent, resume }: { task?: string; id?: string; choice?: Hire; parent?: string; resume?: { id: string; fork: boolean } } = {},
+      { task = '', id = agents.newId(), choice, parent, resume, extra }: { task?: string; id?: string; choice?: Hire; parent?: string; resume?: { id: string; fork: boolean }; extra?: { name?: string; model?: string; effort?: string } } = {},
     ) =>
       serial(async () => {
         const live = agents.sessions().filter((s) => s.project === project && s.status !== 'exited');
@@ -50,7 +50,10 @@ export function createWorkspace({ store, agents, root, hooks, mcp, changed }: Op
         const lead = Boolean(choice);
         const taken = !lead && live.some((s) => s.kind !== 'shell' && !s.worktree);
         const tools = choice ? mcp.args(choice.kind, id) : [];
-        const command = launch(kind, custom, store.settings, hooks, { task, tools, choice, resume });
+        // İşçi, onu açan Müdür'ün izin modunu devralır.
+        const inherited = parent ? (agents.sessions().find((s) => s.id === parent)?.permission ?? '') : '';
+        const worker = !choice && parent ? { model: extra?.model ?? '', effort: extra?.effort ?? '', mode: inherited } : undefined;
+        const command = launch(kind, custom, store.settings, hooks, { task, tools, choice, resume, worker });
         if (!command) return null;
         const own =
           store.settings.worktrees && kind !== 'shell' && taken
@@ -60,6 +63,8 @@ export function createWorkspace({ store, agents, root, hooks, mcp, changed }: Op
         const session = agents.sessions().find((s) => s.id === id)!;
         session.lead = lead;
         session.parent = parent;
+        session.permission = choice ? choice.mode || store.settings.claudeMode : inherited;
+        if (extra?.name) session.label = extra.name;
         if (own) {
           session.worktree = own.id;
           store.worktrees.push({ ...own, session: id, files: 0, label: `${command.name} #${session.number}` });

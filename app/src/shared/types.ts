@@ -91,6 +91,10 @@ export interface Session {
   lead?: boolean;
   // Bu ajanı açan Müdür'ün oturumu.
   parent?: string;
+  // Listede görünen ad (Müdür ya da kullanıcı verir); yoksa "<araç> #<sıra>".
+  label?: string;
+  // Claude izin modu; Müdür'ün açtığı işçiler bunu devralır.
+  permission?: Hire['mode'];
   // Kendi worktree'sinde çalışıyorsa kimliği.
   worktree?: string;
   number: number;
@@ -146,6 +150,8 @@ export interface Settings {
   claudeMode: '' | 'default' | 'acceptEdits' | 'auto' | 'plan';
   // Claude oturumları Uzaktan Kontrol açık başlar (telefondan/claude.ai'dan izlenip yönetilebilir).
   claudeRemote: boolean;
+  // Müdür tür söylemezse açılacak işçi; boşsa tür söylemesi gerekir.
+  workerKind: '' | 'claude' | 'codex' | 'agy';
   maxAgents: number;
   // Müdür dışındaki ajanlar ayrı worktree'de çalışsın.
   worktrees: boolean;
@@ -256,6 +262,7 @@ export interface Api {
   brainCompact(): Promise<BrainMemory | null>;
   brainSync(): Promise<BrainSync | null>;
   claudeSessions(): Promise<ClaudeSession[]>;
+  renameSession(id: string, label: string): Promise<void>;
   importSession(id: string, fork: boolean, cols: number, rows: number): Promise<string | null>;
   onBrainStep(listener: (step: BrainStep | '') => void): () => void;
   runSetup(tool: ToolId, action: 'install' | 'login' | 'update', cols: number, rows: number): Promise<string | null>;

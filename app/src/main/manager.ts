@@ -12,11 +12,22 @@ export interface Deps {
   room: (pending: number) => boolean;
   autoApprove: (project: string) => boolean;
   ask: (session: Session, tool: string, detail: string, answer: (allowed: boolean) => void) => void;
-  open: (project: string, kind: WorkerKind, task: string, id: string, parent: string) => Promise<void>;
+  open: (project: string, kind: WorkerKind, task: string, id: string, parent: string, extra: Extra) => Promise<void>;
+  defaultKind: () => WorkerKind | '';
+  close: (id: string) => void;
   diff: (worktree: string) => Promise<FileDiff[] | null>;
   send: (session: string, text: string) => boolean;
   changed: () => void;
 }
+
+export interface Extra {
+  name: string;
+  model: string;
+  effort: string;
+}
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+// Model adı komut satırına bayrak değeri olarak gider: bayrak gibi görünen ya da garip karakterli değerler reddedilir.
+const MODEL = /^[A-Za-z0-9][\w.:\[\]-]{0,63}$/;
 
 interface Request {
   id: string;
@@ -32,8 +43,22 @@ export const TOOLS: Tool[] = [
   {
     name: 'open_agent',
     description:
-      'Start a worker agent on a task (agy is Antigravity). It works in its own git worktree made from the last commit (commit first if it needs your uncommitted work). The user may have to approve it. Returns the worker id.',
-    inputSchema: schema({ kind: { type: 'string', enum: KINDS }, task: text('Complete, self-contained instructions for the worker') }, ['kind', 'task']),
+      "Start a worker agent on a task (agy is Antigravity). It works in its own git worktree made from the last commit (commit first if it needs your uncommitted work) and has the same permission mode as you. The user may have to approve it. Returns the worker id. Give every worker a short, descriptive name. Leave kind empty to use the user's default worker; set model and effort only when the user asked for them or the task clearly needs a stronger or faster one.",
+    inputSchema: schema(
+      {
+        kind: { type: 'string', enum: KINDS },
+        task: text('Complete, self-contained instructions for the worker'),
+        name: text('Short name shown in the agent list, e.g. "Security card"'),
+        model: text("Model name as the agent's own CLI knows it (optional)"),
+        effort: { type: 'string', enum: EFFORTS },
+      },
+      ['task'],
+    ),
+  },
+  {
+    name: 'dismiss_agent',
+    description: 'Dismiss a worker you started once it is no longer needed. The user is always asked first. Unmerged changes in its worktree stay available for review.',
+    inputSchema: schema({ id: text('Worker id'), reason: text('Why it is no longer needed') }, ['id']),
   },
   { name: 'list_agents', description: 'List the other agents of this project with their status.', inputSchema: schema({}) },
   {
@@ -54,7 +79,7 @@ export const TOOLS: Tool[] = [
   },
 ];
 
-export const INSTRUCTIONS = `You are the manager in Meowdesk, a desktop app that runs coding agents side by side. The user talks to you. Your job is only orchestration and coordination: you do not write or edit code and you do not do the work yourself. Turn the user's request into clear tasks, give each task to a worker with open_agent, follow them with wait_agents, review their results with read_agent and read_diff, and send corrections with send_message. You may read files and run read-only commands to understand the project and to check results, but every change to the project is made by a worker. Workers start from the last commit: if a task needs uncommitted work, ask the user to commit first. Report back to the user with what was done, what you verified and what is left. Only the user merges worker changes into the main branch, from the review screen in the app. Keep the whiteboard current with todo_write for multi-step work.`;
+export const INSTRUCTIONS = `You are the manager in Meowdesk, a desktop app that runs coding agents side by side. The user talks to you. Your job is only orchestration and coordination: you do not write or edit code and you do not do the work yourself. Turn the user's request into clear tasks, give each task to a worker with open_agent (with a short descriptive name), follow them with wait_agents, review their results with read_agent and read_diff, and send corrections with send_message. You may read files and run read-only commands to understand the project and to check results, but every change to the project is made by a worker. Workers start from the last commit: if a task needs uncommitted work, ask the user to commit first. Dismiss temporary workers with dismiss_agent when they are done (the user is asked first). Report back to the user with what was done, what you verified and what is left. Only the user merges worker changes into the main branch, from the review screen in the app. Keep the whiteboard current with todo_write for multi-step work.`;
 
 export function createManager(deps: Deps) {
   const requests = new Map<string, Request>();
@@ -78,7 +103,7 @@ export function createManager(deps: Deps) {
   ];
   const line = (lead: Session, id: string) => {
     const session = workers(lead).find((s) => s.id === id);
-    const label = session ? `${session.name} #${session.number}` : requests.get(id)?.kind;
+    const label = session ? session.label || `${session.name} #${session.number}` : requests.get(id)?.kind;
     return `${id}  ${label ?? ''}  ${status(lead, id)}`;
   };
   const worker = (lead: Session, id: unknown) => {
@@ -89,9 +114,14 @@ export function createManager(deps: Deps) {
 
   async function call(lead: Session, name: string, args: any): Promise<string> {
     if (name === 'open_agent') {
-      const kind = args.kind as WorkerKind;
+      const kind = (args.kind || deps.defaultKind()) as WorkerKind;
       const task = String(args.task ?? '').trim().slice(0, 8000);
-      if (!KINDS.includes(kind) || !task) throw new Error('kind must be claude, codex or agy and task must not be empty');
+      if (!KINDS.includes(kind) || !task) throw new Error('kind must be claude, codex or agy (the user has set no default) and task must not be empty');
+      const model = String(args.model ?? '').trim();
+      const effort = String(args.effort ?? '').trim();
+      if (model && !MODEL.test(model)) throw new Error('model is not a valid model name');
+      if (effort && !EFFORTS.includes(effort)) throw new Error(`effort must be one of ${EFFORTS.join(', ')}`);
+      const extra: Extra = { name: String(args.name ?? '').replace(/[\x00-\x1f\x7f]/g, ' ').trim().slice(0, 40), model, effort };
       const queued = [...requests.values()].filter((r) => r.state === 'waiting-approval' || r.state === 'starting').length;
       if (!deps.room(queued)) throw new Error('The concurrent agent limit is reached. Wait for a worker to finish and ask the user to close it.');
 
@@ -99,7 +129,7 @@ export function createManager(deps: Deps) {
       requests.set(request.id, request);
       const open = () => {
         request.state = 'starting';
-        return deps.open(lead.project, kind, task, request.id, lead.id).then(
+        return deps.open(lead.project, kind, task, request.id, lead.id, extra).then(
           () => void requests.delete(request.id),
           () => void (request.state = 'failed'),
         );
@@ -109,11 +139,22 @@ export function createManager(deps: Deps) {
         return `Started worker ${request.id}: ${status(lead, request.id)}`;
       }
       request.state = 'waiting-approval';
-      deps.ask(lead, 'open_agent', `${kind}: ${task}`, (allowed) => {
+      deps.ask(lead, 'open_agent', `${extra.name ? `${extra.name} · ` : ''}${kind}: ${task}`, (allowed) => {
         if (allowed) void open();
         else request.state = 'rejected';
       });
       return `Worker ${request.id} is waiting for the user's approval. Use wait_agents.`;
+    }
+
+    if (name === 'dismiss_agent') {
+      const session = worker(lead, args.id);
+      if (session.parent !== lead.id) throw new Error('You can only dismiss workers you started yourself');
+      const reason = String(args.reason ?? '').trim().slice(0, 200);
+      const who = session.label || `${session.name} #${session.number}`;
+      deps.ask(lead, 'dismiss_agent', reason ? `${who}: ${reason}` : who, (allowed) => {
+        if (allowed) deps.close(session.id);
+      });
+      return `Waiting for the user to approve dismissing worker ${session.id}. Use list_agents to see whether it was dismissed.`;
     }
 
     if (name === 'list_agents') return ids(lead).map((id) => line(lead, id)).join('\n') || 'No other agents.';

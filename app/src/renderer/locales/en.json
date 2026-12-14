@@ -233,5 +233,10 @@
   "subagentRunning": "running",
   "subagentDone": "done",
   "update": "Update",
-  "updateAvailable": "{v} available"
+  "updateAvailable": "{v} available",
+  "dismissAgent": "The manager wants to dismiss an agent",
+  "renameHint": "Double-click to rename",
+  "workerKind": "Default worker",
+  "workerKindHint": "Used when the manager starts an agent without naming a tool. Workers inherit the manager's permission mode.",
+  "workerKindAuto": "Manager decides"
 }

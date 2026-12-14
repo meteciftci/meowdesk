@@ -38,7 +38,15 @@ export function Status({ status, t }: { status: Session['status']; t: Texts }) {
 export function App() {
   const [state, setState] = useState<State | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [layout, setLayout] = useState(1);
+  // Yerleşim proje başına tutulur.
+  const [layouts, setLayouts] = useState<Record<string, number>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('layouts') || '{}');
+    } catch {
+      return {};
+    }
+  });
+  const [renaming, setRenaming] = useState<string | null>(null);
   const [mode, setMode] = useState(() => (localStorage.getItem('mode') === 'office' ? 'office' : 'terminal'));
   const [cat, setCat] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState<string | null>(null);
@@ -79,8 +87,20 @@ export function App() {
   const project = selected && state.projects.includes(selected) ? selected : (state.projects[0] ?? null);
   const sessions = state.sessions.filter((s) => s.project === project);
   const current = (project && panes[project]) || EMPTY;
+  const layout = project && [1, 2, 4].includes(layouts[project] ?? 0) ? layouts[project]! : 1;
+  const setLayout = (n: number) =>
+    project &&
+    setLayouts((all) => {
+      const next = { ...all, [project]: n };
+      localStorage.setItem('layouts', JSON.stringify(next));
+      return next;
+    });
+  const rename = (id: string, value: string) => {
+    setRenaming(null);
+    void window.meow.renameSession(id, value);
+  };
   const focus = Math.min(current.focus, layout - 1);
-  const title = (s: Session) => `${s.name || t.shell} #${s.number}`;
+  const title = (s: Session) => s.label || `${s.name || t.shell} #${s.number}`;
   // Müdür'ün açtığı ajanlar onun hemen altında sıralanır.
   const isChild = (s: Session) => sessions.some((p) => p.id === s.parent);
   const ordered = sessions.filter((s) => !isChild(s)).flatMap((s) => [s, ...sessions.filter((c) => c.parent === s.id)]);
@@ -243,7 +263,23 @@ export function App() {
                 {ordered.map((s) => (
                   <Fragment key={s.id}>
                   <li className={`row${visibleIds.includes(s.id) && mode !== 'office' ? ' on' : ''}${isChild(s) ? ' child' : ''}`}>
-                    <button className="row-main session" data-kind={s.kind} onClick={() => (mode === 'office' ? setCat(s.id) : show(s.id))}>
+                    {renaming === s.id ? (
+                      <div className="row-main session">
+                        <input
+                          className="rename-input"
+                          autoFocus
+                          maxLength={40}
+                          defaultValue={s.label ?? ''}
+                          placeholder={`${s.name || t.shell} #${s.number}`}
+                          onBlur={(e) => rename(s.id, e.currentTarget.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') e.currentTarget.value = s.label ?? '';
+                            if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
+                          }}
+                        />
+                      </div>
+                    ) : (
+                    <button className="row-main session" data-kind={s.kind} title={t.renameHint} onDoubleClick={() => setRenaming(s.id)} onClick={() => (mode === 'office' ? setCat(s.id) : show(s.id))}>
                       <span className="session-line">
                         <i className={`state-dot ${s.status}`} />
                         <Logo kind={s.kind} size={13} />
@@ -253,6 +289,7 @@ export function App() {
                       </span>
                       {s.activity && <small className="activity">{s.activity}</small>}
                     </button>
+                    )}
                     {tree(s.worktree) && (
                       <button className="review-btn" title={`${t.review}: ${tree(s.worktree)!.branch}`} onClick={() => setReviewing(s.worktree!)}>
                         <Icon name="branch" size={13} />

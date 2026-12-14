@@ -22,7 +22,7 @@ export function launch(
   custom: string,
   settings: Settings,
   hooks: Record<'claude' | 'codex' | 'agy', string[]>,
-  { tools = [], task = '', choice, resume }: { tools?: string[]; task?: string; choice?: Hire; resume?: { id: string; fork: boolean } } = {},
+  { tools = [], task = '', choice, resume, worker }: { tools?: string[]; task?: string; choice?: Hire; resume?: { id: string; fork: boolean }; worker?: Omit<Hire, 'kind'> } = {},
 ): Launch | null {
   // İlk görev argüman olarak verilir; terminale yazılsaydı bir güven sorusunu yanıtlayabilirdi.
   const first = task ? ['--', task] : [];
@@ -33,10 +33,13 @@ export function launch(
     return tool ? { name: tool.name, ...inShell(tool.command) } : null;
   }
   const file = binary(kind, settings.paths);
-  const picked = choice?.model || (kind === 'claude' || kind === 'codex' || kind === 'agy' ? settings.models[kind] : '');
-  const effort = choice?.effort ?? '';
+  // Müdür'ün işçisinde model, efor ve izin modu Müdür'den gelir; Müdür kendi seçimini kullanır.
+  const sel = choice ?? worker;
+  const picked = sel?.model || (kind === 'claude' || kind === 'codex' || kind === 'agy' ? settings.models[kind] : '');
+  const effort = sel?.effort ?? '';
+  const perm = sel?.mode ?? '';
   if (kind === 'claude') {
-    const permission = choice?.mode || settings.claudeMode;
+    const permission = perm || settings.claudeMode;
     const mode = permission ? ['--permission-mode', permission] : [];
     // İçe aktarılan oturum kendi modeliyle sürer; kimlik biçimi çağıran tarafta doğrulanır.
     const lead = choice ? ['--append-system-prompt', LEAD_PROMPT] : [];
@@ -46,12 +49,16 @@ export function launch(
   }
   if (kind === 'codex') {
     const level = effort ? ['-c', `model_reasoning_effort="${effort}"`] : [];
-    return { name: 'Codex', file, args: [...hooks.codex, ...tools, ...model('-m', picked), ...level, ...first] };
+    // Claude izin modunun Codex karşılığı: plan salt okunur, düzenleme çalışma alanına yazar, otomatik onayı otomatik değerlendirmeye bırakır.
+    const access = perm === 'plan' ? ['-s', 'read-only'] : perm === 'acceptEdits' ? ['-s', 'workspace-write', '-a', 'on-request'] : perm === 'auto' ? ['--approve-for-me'] : [];
+    return { name: 'Codex', file, args: [...hooks.codex, ...tools, ...model('-m', picked), ...level, ...access, ...first] };
   }
   if (kind === 'agy') {
     // Listeden seçilen modelin eforu adının sonuna eklenir.
     const level = choice?.model && effort ? ['--model', `${choice.model}-${effort}`] : [...model('--model', picked), ...model('--effort', effort)];
-    return { name: 'Antigravity', file, args: [...hooks.agy, ...tools, ...level, ...(task ? ['--prompt-interactive', task] : [])] };
+    // agy'nin --mode değerleri Claude'unkilerle aynı anlamda.
+    const access = perm === 'plan' ? ['--mode', 'plan'] : perm === 'acceptEdits' ? ['--mode', 'accept-edits'] : perm === 'auto' ? ['--mode', 'auto'] : [];
+    return { name: 'Antigravity', file, args: [...hooks.agy, ...tools, ...level, ...access, ...(task ? ['--prompt-interactive', task] : [])] };
   }
   return null;
 }

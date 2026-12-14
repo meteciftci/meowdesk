@@ -23,3 +23,13 @@ test('Müdür Claude açılışına Meowdesk yönergesi eklenir, düz oturuma ek
   assert.ok(i >= 0 && lead[i + 1]!.includes('open_agent'));
   assert.ok(!launch('claude', '', DEFAULTS, hooks)!.args.includes('--append-system-prompt'));
 });
+
+test('işçi Müdür izin modunu ve seçtiği modeli devralır', () => {
+  const run = (kind: 'claude' | 'codex' | 'agy', mode: string) => launch(kind, '', DEFAULTS, hooks, { task: 't', worker: { model: 'm1', effort: 'high', mode: mode as 'plan' } })!.args.join(' ');
+  assert.match(run('claude', 'acceptEdits'), /--permission-mode acceptEdits/);
+  assert.match(run('claude', ''), /--model m1/);
+  assert.match(run('codex', 'plan'), /-s read-only/);
+  assert.match(run('codex', 'auto'), /--approve-for-me/);
+  assert.match(run('agy', 'acceptEdits'), /--mode accept-edits/);
+  assert.doesNotMatch(run('agy', ''), /--mode /);
+});
