@@ -1,10 +1,11 @@
+import { existsSync } from 'node:fs';
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, Notification, Tray } from 'electron';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import en from '../renderer/locales/en.json';
 import tr from '../renderer/locales/tr.json';
-import { AGENT_KINDS, type AgentKind, type Decision, type Session, type Settings, type State, type ToolId, type Hire } from '../shared/types.ts';
+import { AGENT_KINDS, type Remembered, type AgentKind, type Decision, type Session, type Settings, type State, type ToolId, type Hire } from '../shared/types.ts';
 import { createAgents } from './agents.ts';
 import { fixPath, refreshPath } from './env.ts';
 import { gitInfo } from './git.ts';
@@ -19,7 +20,7 @@ import { createLimits } from './limits.ts';
 import { createWorkspace } from './workspace.ts';
 import { TOOL_IDS, checkTools, setupCommand } from './tools.ts';
 import { brainStatus, findVault, installBrain } from './beyin.ts';
-import { listClaudeSessions, validId } from './claude-sessions.ts';
+import { encodeDir, listClaudeSessions, validId } from './claude-sessions.ts';
 import { alone, brainCompact, brainHealth, brainMemory, brainSync } from './brain-ops.ts';
 import { brainNote, brainOverview, brainSearch } from './brain-read.ts';
 
@@ -76,8 +77,23 @@ else
       autoApprove: store.autoApprove,
       settings: store.settings,
     });
+    let restoring = store.settings.restoreSessions && store.previous.length > 0;
+    // Açılışta yeniden başlatılacak ajanlar: Müdür, düz Claude oturumları ve yarım kalmış işçiler.
+    const remembered = (): Remembered[] => {
+      const all = agents.sessions().filter((s) => s.project && s.status !== 'exited' && s.kind !== 'shell' && s.kind !== 'custom');
+      return all.flatMap((s) => {
+        const parent = all.find((p) => p.id === s.parent);
+        if (s.parent && !parent?.claudeId) return [];
+        // Biten işçi geri getirilmez.
+        if (s.parent && s.status === 'done') return [];
+        if (!s.parent && s.kind !== 'claude') return [];
+        return [{ project: s.project, kind: s.kind, claudeId: s.claudeId, lead: Boolean(s.lead), label: s.label, title: s.label || `${s.name} #${s.number}`, permission: s.permission, parent: parent?.claudeId, worktree: s.worktree }];
+      });
+    };
     const changed = () => {
       send('state', state());
+      // Kapanırken oturumlar tek tek sonlanır; o durumda liste boşalmasın.
+      if (!quitting && !restoring) store.remember(remembered());
       const waiting = agents.approvals().length;
       tray?.setTitle(waiting ? `🐱 ${waiting}` : '🐱');
       tray?.setToolTip(waiting ? `Meowdesk · ${waiting}` : 'Meowdesk');
@@ -131,8 +147,7 @@ else
       send: workspace.send,
       changed,
     });
-    void workspace.sweep();
-    setInterval(() => void workspace.sweep(), 30_000);
+    setInterval(() => void (!restoring && workspace.sweep()), 30_000);
 
     // Yalnız kendi penceremizden gelen istekler.
     const ours = (sender: Electron.WebContents) => sender === win?.webContents;
@@ -352,6 +367,59 @@ else
         app.quit();
       });
     });
+    // Önceki çalışmada açık olan Claude oturumları sürdürülür (Müdür yine Müdür olarak), yarım kalan işçileri de.
+    void (async () => {
+      const lost: string[] = [];
+      const brought: string[] = [];
+      const leads = new Map<string, string>(); // eski Müdür Claude kimliği -> yeni oturum
+      const saved = (o: Remembered) => Boolean(o.claudeId) && existsSync(path.join(homedir(), '.claude', 'projects', encodeDir(o.worktree ? (store.worktrees.find((w) => w.id === o.worktree)?.path ?? '') : o.project), `${o.claudeId}.jsonl`));
+      try {
+        if (store.settings.restoreSessions) {
+          const order = [...store.previous.filter((o) => !o.parent), ...store.previous.filter((o) => o.parent)];
+          for (const o of order) {
+            if (!existsSync(o.project)) continue;
+            const tree = o.worktree ? store.worktrees.find((w) => w.id === o.worktree && !w.session) : undefined;
+            const parent = o.parent ? leads.get(o.parent) : undefined;
+            const resumable = o.kind === 'claude' && validId(o.claudeId) && (!o.worktree || (tree && existsSync(tree.path)));
+            if (o.parent && (!parent || !resumable || !room())) {
+              lost.push(`${o.title ?? o.kind} (${o.kind})`);
+              continue;
+            }
+            if (!o.parent && (!resumable || !room())) continue;
+            const choice: Hire | undefined = o.lead ? { kind: 'claude', model: '', effort: '', mode: o.permission ?? store.settings.manager.mode } : undefined;
+            // Hiç mesaj yazılmamış oturumun kaydı olmaz; --resume çalışmaz, yeni oturum açılır (işçide kaydı olmayan lost sayılır).
+            const resume = saved(o) ? { id: o.claudeId!, fork: false } : undefined;
+            if (o.parent && !resume) {
+              lost.push(`${o.title ?? o.kind} (${o.kind})`);
+              continue;
+            }
+            const started = await workspace.start(o.project, 'claude', '', 100, 30, { choice, resume, parent, reuse: tree, extra: { name: o.label } });
+            if (!started) continue;
+            const session = agents.sessions().find((x) => x.id === started)!;
+            if (o.lead && o.claudeId) leads.set(o.claudeId, started);
+            if (o.parent) brought.push(`${session.label || o.title} (id ${started})`);
+          }
+        }
+      } finally {
+        restoring = false;
+        void workspace.sweep();
+        changed();
+      }
+      // Müdür'e olanları anlat; hazır olunca (bekleme durumunda) yazılır.
+      if (!brought.length && !lost.length) return;
+      for (const lead of leads.values()) {
+        const text = [
+          'Meowdesk was restarted.',
+          brought.length ? `Workers resumed in their own worktrees (continue following them with list_agents / wait_agents): ${brought.join('; ')}.` : '',
+          lost.length ? `Workers that were still running but could not be resumed: ${lost.join('; ')}. Re-assign their tasks if the work is not finished.` : '',
+        ].filter(Boolean).join(' ');
+        for (let i = 0; i < 45; i++) {
+          if (workspace.send(lead, text)) break;
+          await new Promise((r) => setTimeout(r, 2000));
+        }
+        break;
+      }
+    })();
     app.on('activate', show);
     app.on('second-instance', show);
 

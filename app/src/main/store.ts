@@ -1,10 +1,10 @@
 // Proje listesi ve ayarlar: uygulamanın veri klasöründe tek bir JSON.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import type { Settings, Worktree } from '../shared/types.ts';
+import type { Remembered, Settings, Worktree } from '../shared/types.ts';
 import { merge } from './settings.ts';
 
 export function createStore(file: string, language: Settings['language']) {
-  let saved: { projects?: string[]; settings?: Partial<Settings>; worktrees?: Worktree[]; autoApprove?: string[] } = {};
+  let saved: { projects?: string[]; settings?: Partial<Settings>; worktrees?: Worktree[]; autoApprove?: string[]; open?: Remembered[] } = {};
   try {
     saved = JSON.parse(readFileSync(file, 'utf8'));
   } catch {}
@@ -13,10 +13,19 @@ export function createStore(file: string, language: Settings['language']) {
   // Açılışta hiçbir oturum canlı değildir.
   const worktrees = (saved.worktrees ?? []).map((w) => ({ ...w, session: '' }));
   const autoApprove = (saved.autoApprove ?? []).filter((p) => typeof p === 'string');
-  const save = () => writeFileSync(file, JSON.stringify({ projects, settings, worktrees, autoApprove }, null, 2), { mode: 0o600 });
+  // Önceki çalışmada açık kalan oturumlar; yalnız açılışta okunur, çalışırken güncellenir.
+  const previous = (saved.open ?? []).filter((o) => o && typeof o.project === 'string' && typeof o.kind === 'string');
+  let open: Remembered[] = previous;
+  const save = () => writeFileSync(file, JSON.stringify({ projects, settings, worktrees, autoApprove, open }, null, 2), { mode: 0o600 });
 
   return {
     projects,
+    previous,
+    remember(next: Remembered[]) {
+      if (JSON.stringify(next) === JSON.stringify(open)) return;
+      open = next;
+      save();
+    },
     worktrees,
     autoApprove,
     save,

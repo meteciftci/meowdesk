@@ -33,3 +33,9 @@ test('işçi Müdür izin modunu ve seçtiği modeli devralır', () => {
   assert.match(run('agy', 'acceptEdits'), /--mode accept-edits/);
   assert.doesNotMatch(run('agy', ''), /--mode /);
 });
+
+test('yeni Claude oturumu bilinen kimlikle açılır, sürdürülen oturuma kimlik eklenmez', () => {
+  const run = (resume?: { id: string; fork: boolean }) => launch('claude', '', DEFAULTS, hooks, { sessionId: 'abc', resume })!.args;
+  assert.deepEqual(run().filter((a) => a === '--session-id' || a === 'abc'), ['--session-id', 'abc']);
+  assert.ok(!run({ id: '50e50cf4-ba46-49a8-802f-e4d943918a38', fork: false }).includes('--session-id'));
+});

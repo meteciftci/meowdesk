@@ -1,5 +1,5 @@
 import { Limits } from './Limits.tsx';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { type AgentKind, type ClaudeSession, type Hire, type Language, type Session, type State } from '../shared/types.ts';
 import { Icon, Mark, SleepyCat, type IconName } from './Icons.tsx';
 import { Logo } from './Logos.tsx';
@@ -81,6 +81,29 @@ export function App() {
 
   useEffect(() => {
     if (state) drop(new Set(state.sessions.map((s) => s.id)));
+  }, [state]);
+
+  // Yeni görünen oturum (örn. açılışta sürdürülen Müdür) projenin boş bölmesine konur.
+  const seen = useRef(new Set<string>());
+  useEffect(() => {
+    if (!state) return;
+    const fresh = state.sessions.filter((s) => s.project && !seen.current.has(s.id));
+    for (const s of state.sessions) seen.current.add(s.id);
+    if (!fresh.length) return;
+    setPanes((all) => {
+      let next = all;
+      for (const s of fresh) {
+        const now = next[s.project] ?? EMPTY;
+        const n = [1, 2, 4].includes(layouts[s.project] ?? 0) ? layouts[s.project]! : 1;
+        const slot = now.slots.slice(0, n).findIndex((id) => !id || !state.sessions.some((x) => x.id === id));
+        if (slot >= 0 && !now.slots.includes(s.id)) {
+          const slots = [...now.slots];
+          slots[slot] = s.id;
+          next = { ...next, [s.project]: { slots, focus: slot } };
+        }
+      }
+      return next;
+    });
   }, [state]);
 
   if (!state) return null;

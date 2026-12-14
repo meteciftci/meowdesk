@@ -246,5 +246,7 @@
   "limitRefresh": "Yenile",
   "limitDay": "g",
   "limitHour": "s",
-  "limitMin": "dk"
+  "limitMin": "dk",
+  "restoreSessions": "Açılışta önceki oturumları sürdür",
+  "restoreSessionsHint": "Uygulama kapanırken açık olan Claude oturumları (Müdür dahil) açılışta kaldıkları yerden devam eder. Ayrı worktree'de çalışan işçiler ve Codex ya da Antigravity oturumları yeniden açılmaz."
 }

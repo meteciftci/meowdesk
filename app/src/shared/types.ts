@@ -93,6 +93,8 @@ export interface Session {
   parent?: string;
   // Listede görünen ad (Müdür ya da kullanıcı verir); yoksa "<araç> #<sıra>".
   label?: string;
+  // Claude'un kendi oturum kimliği; yeniden başlatınca sürdürmek için.
+  claudeId?: string;
   // Claude izin modu; Müdür'ün açtığı işçiler bunu devralır.
   permission?: Hire['mode'];
   // Kendi worktree'sinde çalışıyorsa kimliği.
@@ -105,6 +107,22 @@ export interface Session {
   timeline: Entry[];
   todos: Todo[];
   subagents: Subagent[];
+}
+
+// Kapanırken açık olan Claude oturumu.
+export interface Remembered {
+  project: string;
+  kind: AgentKind;
+  // Yalnız Claude oturumları sürdürülebilir.
+  claudeId?: string;
+  lead: boolean;
+  label?: string;
+  permission?: Hire['mode'];
+  // Müdür'ün işçisiyse: Müdür'ün Claude kimliği ve işçinin worktree'si.
+  parent?: string;
+  worktree?: string;
+  // Listedeki görünen başlık; sürdürülemeyen ajanı Müdür'e anlatmak için.
+  title?: string;
 }
 
 export interface Limit {
@@ -164,6 +182,8 @@ export interface Settings {
   claudeRemote: boolean;
   // Müdür tür söylemezse açılacak işçi; boşsa tür söylemesi gerekir.
   workerKind: '' | 'claude' | 'codex' | 'agy';
+  // Açılışta kapanırken açık olan Claude oturumlarını sürdür.
+  restoreSessions: boolean;
   maxAgents: number;
   // Müdür dışındaki ajanlar ayrı worktree'de çalışsın.
   worktrees: boolean;

@@ -22,7 +22,7 @@ export function launch(
   custom: string,
   settings: Settings,
   hooks: Record<'claude' | 'codex' | 'agy', string[]>,
-  { tools = [], task = '', choice, resume, worker }: { tools?: string[]; task?: string; choice?: Hire; resume?: { id: string; fork: boolean }; worker?: Omit<Hire, 'kind'> } = {},
+  { tools = [], task = '', choice, resume, worker, sessionId }: { tools?: string[]; task?: string; choice?: Hire; resume?: { id: string; fork: boolean }; worker?: Omit<Hire, 'kind'>; sessionId?: string } = {},
 ): Launch | null {
   // İlk görev argüman olarak verilir; terminale yazılsaydı bir güven sorusunu yanıtlayabilirdi.
   const first = task ? ['--', task] : [];
@@ -44,8 +44,9 @@ export function launch(
     // İçe aktarılan oturum kendi modeliyle sürer; kimlik biçimi çağıran tarafta doğrulanır.
     const lead = choice ? ['--append-system-prompt', LEAD_PROMPT] : [];
     const remote = settings.claudeRemote ? ['--remote-control'] : [];
+    const fresh = !resume && sessionId ? ['--session-id', sessionId] : [];
     const again = resume ? ['--resume', resume.id, ...(resume.fork ? ['--fork-session'] : [])] : [];
-    return { name: 'Claude', file, args: [...hooks.claude, ...tools, ...lead, ...remote, ...again, ...model('--model', picked), ...model('--effort', effort), ...mode, ...first] };
+    return { name: 'Claude', file, args: [...hooks.claude, ...tools, ...lead, ...remote, ...fresh, ...again, ...model('--model', picked), ...model('--effort', effort), ...mode, ...first] };
   }
   if (kind === 'codex') {
     const level = effort ? ['-c', `model_reasoning_effort="${effort}"`] : [];

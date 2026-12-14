@@ -246,5 +246,7 @@
   "limitRefresh": "Refresh",
   "limitDay": "d",
   "limitHour": "h",
-  "limitMin": "m"
+  "limitMin": "m",
+  "restoreSessions": "Resume previous sessions on start",
+  "restoreSessionsHint": "Claude sessions that were open when the app closed (including the manager) continue where they left off. Workers in their own worktree and Codex or Antigravity sessions are not reopened."
 }

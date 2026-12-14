@@ -1,5 +1,6 @@
 // Ajanları açar ve worktree'lerle eşler: nerede çalışacağı, ne zaman silineceği.
 // Git işlemleri sırayla yürür; tarama yarım bir birleştirmenin üstüne gelmez.
+import { randomUUID } from 'node:crypto';
 import type { AgentKind, Hire, MergeError, Review, Worktree } from '../shared/types.ts';
 import type { createAgents } from './agents.ts';
 import { launch } from './launch.ts';
@@ -41,7 +42,7 @@ export function createWorkspace({ store, agents, root, hooks, mcp, changed }: Op
       custom: string,
       cols: number,
       rows: number,
-      { task = '', id = agents.newId(), choice, parent, resume, extra }: { task?: string; id?: string; choice?: Hire; parent?: string; resume?: { id: string; fork: boolean }; extra?: { name?: string; model?: string; effort?: string } } = {},
+      { task = '', id = agents.newId(), choice, parent, resume, extra, reuse }: { reuse?: Worktree; task?: string; id?: string; choice?: Hire; parent?: string; resume?: { id: string; fork: boolean }; extra?: { name?: string; model?: string; effort?: string } } = {},
     ) =>
       serial(async () => {
         const live = agents.sessions().filter((s) => s.project === project && s.status !== 'exited');
@@ -53,18 +54,26 @@ export function createWorkspace({ store, agents, root, hooks, mcp, changed }: Op
         // İşçi, onu açan Müdür'ün izin modunu devralır.
         const inherited = parent ? (agents.sessions().find((s) => s.id === parent)?.permission ?? '') : '';
         const worker = !choice && parent ? { model: extra?.model ?? '', effort: extra?.effort ?? '', mode: inherited } : undefined;
-        const command = launch(kind, custom, store.settings, hooks, { task, tools, choice, resume, worker });
+        const sessionId = kind === 'claude' ? randomUUID() : undefined;
+        const command = launch(kind, custom, store.settings, hooks, { task, tools, choice, resume, worker, sessionId });
         if (!command) return null;
         const own =
-          store.settings.worktrees && kind !== 'shell' && taken
+          !reuse && store.settings.worktrees && kind !== 'shell' && taken
             ? await createWorktree(project, root, kind).catch(() => null)
             : null;
-        agents.start(project, kind, command, own?.path ?? project, cols, rows, id);
+        agents.start(project, kind, command, reuse?.path ?? own?.path ?? project, cols, rows, id);
         const session = agents.sessions().find((s) => s.id === id)!;
         session.lead = lead;
         session.parent = parent;
         session.permission = choice ? choice.mode || store.settings.claudeMode : inherited;
         if (extra?.name) session.label = extra.name;
+        // Kopya oturumun yeni kimliği bilinmez; sürdürülen ya da yeni oturumunki bilinir.
+        if (kind === 'claude') session.claudeId = resume ? (resume.fork ? undefined : resume.id) : sessionId;
+        if (reuse) {
+          session.worktree = reuse.id;
+          reuse.session = id;
+          store.save();
+        }
         if (own) {
           session.worktree = own.id;
           store.worktrees.push({ ...own, session: id, files: 0, label: `${command.name} #${session.number}` });
@@ -135,14 +144,14 @@ export function createWorkspace({ store, agents, root, hooks, mcp, changed }: Op
       }),
 
     // Yapıştırıp Enter'a basılır. Ajan bir izin ya da güven sorusu gösterirken
-    // Enter onu onaylayabilir; bu yüzden yalnız "bitti" durumunda yazılır.
+    // Enter onu onaylayabilir; bu yüzden yalnız "bitti" ya da "hazır" durumunda yazılır.
     send(id: string, text: string) {
       const session = agents.sessions().find((s) => s.id === id);
-      if (!session || !['claude', 'codex', 'agy'].includes(session.kind) || session.status !== 'done') return false;
+      if (!session || !['claude', 'codex', 'agy'].includes(session.kind) || !['done', 'ready'].includes(session.status)) return false;
       const clean = text.replace(/[\x00-\x08\x0b-\x1f\x7f]/g, '').slice(0, 8000);
       agents.input(id, `\x1b[200~${clean}\x1b[201~`);
       setTimeout(() => {
-        if (session.status === 'done') agents.input(id, '\r');
+        if (['done', 'ready'].includes(session.status)) agents.input(id, '\r');
       }, 400);
       return true;
     },

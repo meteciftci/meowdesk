@@ -157,6 +157,9 @@ export function SettingsDialog({ settings, projects, autoApprove, t, onClose }: 
                     <option value="plan">{t.modePlan}</option>
                   </select>
                 </Field>
+                <Field label={t.restoreSessions} hint={t.restoreSessionsHint}>
+                  <Switch checked={settings.restoreSessions} onChange={(v) => set({ restoreSessions: v })} />
+                </Field>
                 <Field label={t.workerKind} hint={t.workerKindHint}>
                   <select className="input" value={settings.workerKind} onChange={(e) => set({ workerKind: e.target.value as Settings['workerKind'] })}>
                     <option value="">{t.workerKindAuto}</option>
