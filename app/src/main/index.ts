@@ -15,6 +15,7 @@ import { hire as hireChoice } from './settings.ts';
 import { createManager } from './manager.ts';
 import { handle as answerMcp, prepareMcp } from './mcp.ts';
 import { createStore } from './store.ts';
+import { createLimits } from './limits.ts';
 import { createWorkspace } from './workspace.ts';
 import { TOOL_IDS, checkTools, setupCommand } from './tools.ts';
 import { brainStatus, findVault, installBrain } from './beyin.ts';
@@ -174,6 +175,8 @@ else
       changed();
       return workspace.start(project, picked.kind, '', cols, rows, { choice: picked });
     });
+    const limits = createLimits(() => store.settings.paths, () => {});
+    handle('limits', (refresh?: boolean) => limits(refresh === true));
     handle('renameSession', (id: string, label: string) => {
       const session = agents.sessions().find((s) => s.id === id);
       if (!session || typeof label !== 'string') return;

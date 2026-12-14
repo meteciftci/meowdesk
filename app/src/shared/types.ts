@@ -107,6 +107,18 @@ export interface Session {
   subagents: Subagent[];
 }
 
+export interface Limit {
+  // Kullanılan yüzde (0-100).
+  used: number;
+  resetsAt?: string;
+}
+
+export interface LimitInfo {
+  id: 'claude' | 'codex' | 'agy';
+  short?: Limit;
+  week?: Limit;
+}
+
 export interface Approval {
   id: string;
   session: string;
@@ -263,6 +275,7 @@ export interface Api {
   brainSync(): Promise<BrainSync | null>;
   claudeSessions(): Promise<ClaudeSession[]>;
   renameSession(id: string, label: string): Promise<void>;
+  limits(refresh?: boolean): Promise<LimitInfo[]>;
   importSession(id: string, fork: boolean, cols: number, rows: number): Promise<string | null>;
   onBrainStep(listener: (step: BrainStep | '') => void): () => void;
   runSetup(tool: ToolId, action: 'install' | 'login' | 'update', cols: number, rows: number): Promise<string | null>;

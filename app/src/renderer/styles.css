@@ -462,3 +462,14 @@ dialog.modal.import { width: 520px; }
 /* Pencere sürükleme alanı üst çubukta kalır; üstüne binen panel ve pencereler tıklanabilir olmalı. */
 .brain-panel, .brain-panel *, dialog.modal, dialog.modal * { -webkit-app-region: no-drag; }
 .rename-input { flex: 1; min-width: 0; padding: 3px 6px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--accent); border-radius: 6px; outline: none; }
+.limits { padding: 4px 8px 8px; font-size: 11px; color: var(--soft); }
+.limits-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: .04em; font-size: 10px; }
+.limits-head .icon-btn { width: 18px; height: 18px; font-size: 12px; }
+.limit-provider { margin-bottom: 6px; }
+.limit-name { color: var(--text); font-weight: 600; }
+.limit-row { display: grid; grid-template-columns: 34px 1fr 30px; align-items: center; gap: 6px; height: 14px; }
+.limit-row b { text-align: right; font: 600 10.5px var(--mono); color: var(--text); }
+.limit-bar { height: 4px; border-radius: 2px; background: var(--hover); overflow: hidden; }
+.limit-bar i { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
+.limit-bar i.warm { background: #d9a441; }
+.limit-bar i.hot { background: #d6564f; }

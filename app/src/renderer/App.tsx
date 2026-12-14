@@ -1,3 +1,4 @@
+import { Limits } from './Limits.tsx';
 import { Fragment, useEffect, useState } from 'react';
 import { type AgentKind, type ClaudeSession, type Hire, type Language, type Session, type State } from '../shared/types.ts';
 import { Icon, Mark, SleepyCat, type IconName } from './Icons.tsx';
@@ -335,6 +336,7 @@ export function App() {
         </div>
 
         <footer className="sidebar-foot">
+          <Limits t={t} />
           <button className="row-main" onClick={() => setBrainOpen((v) => !v)}>
             <Icon name="list" className="icon lead-icon" />
             <span className="row-name">{t.brainTitle}</span>

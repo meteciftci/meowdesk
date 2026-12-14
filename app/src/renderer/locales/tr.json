@@ -238,5 +238,13 @@
   "renameHint": "Adı değiştirmek için çift tıkla",
   "workerKind": "Varsayılan işçi",
   "workerKindHint": "Müdür tür söylemeden ajan açarsa bu araç kullanılır. İşçiler Müdür'ün izin modunu devralır.",
-  "workerKindAuto": "Müdür seçsin"
+  "workerKindAuto": "Müdür seçsin",
+  "limits": "Kullanım limitleri",
+  "limitShort": "5 sa",
+  "limitWeek": "Hafta",
+  "limitResets": "Sıfırlanmaya kalan",
+  "limitRefresh": "Yenile",
+  "limitDay": "g",
+  "limitHour": "s",
+  "limitMin": "dk"
 }

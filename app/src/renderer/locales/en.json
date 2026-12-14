@@ -238,5 +238,13 @@
   "renameHint": "Double-click to rename",
   "workerKind": "Default worker",
   "workerKindHint": "Used when the manager starts an agent without naming a tool. Workers inherit the manager's permission mode.",
-  "workerKindAuto": "Manager decides"
+  "workerKindAuto": "Manager decides",
+  "limits": "Usage limits",
+  "limitShort": "5 h",
+  "limitWeek": "Week",
+  "limitResets": "Resets in",
+  "limitRefresh": "Refresh",
+  "limitDay": "d",
+  "limitHour": "h",
+  "limitMin": "m"
 }
