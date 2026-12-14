@@ -6,7 +6,7 @@ import en from '../renderer/locales/en.json';
 import tr from '../renderer/locales/tr.json';
 import { AGENT_KINDS, type AgentKind, type Decision, type Session, type Settings, type State, type ToolId, type Hire } from '../shared/types.ts';
 import { createAgents } from './agents.ts';
-import { fixPath } from './env.ts';
+import { fixPath, refreshPath } from './env.ts';
 import { gitInfo } from './git.ts';
 import { prepareHooks } from './hooks.ts';
 import { inShell } from './launch.ts';
@@ -79,6 +79,7 @@ else
       send('state', state());
       const waiting = agents.approvals().length;
       tray?.setTitle(waiting ? `🐱 ${waiting}` : '🐱');
+      tray?.setToolTip(waiting ? `Meowdesk · ${waiting}` : 'Meowdesk');
     };
 
     const hooks = prepareHooks(path.join(data, 'hooks'), path.join(app.getAppPath(), 'resources', 'hook.sh'));
@@ -182,7 +183,10 @@ else
       return started;
     });
     handle('models', (kind: Hire['kind']) => (['claude', 'codex', 'agy'].includes(kind) ? listModels(kind, store.settings.paths) : []));
-    handle('checkTools', () => checkTools(store.settings.paths));
+    handle('checkTools', async () => {
+      await refreshPath();
+      return checkTools(store.settings.paths);
+    });
     handle('brainStatus', () => brainStatus(store.settings.brainVault));
     handle('brainChoose', async () => {
       const result = await dialog.showOpenDialog(win!, {
@@ -306,8 +310,14 @@ else
     }
 
     function buildTray() {
-      tray ??= new Tray(nativeImage.createEmpty());
-      tray.setTitle('🐱');
+      // macOS menü çubuğunda emoji başlık yeter; Windows ve Linux'ta gerçek simge gerekir (boş simge görünmez).
+      const icon = process.platform === 'darwin' ? nativeImage.createEmpty() : nativeImage.createFromPath(path.join(app.getAppPath(), 'resources', 'tray.png'));
+      if (!tray) {
+        tray = new Tray(icon);
+        // Windows'ta simgeye tıklamak pencereyi açar.
+        if (process.platform !== 'darwin') tray.on('click', show);
+      }
+      if (process.platform === 'darwin') tray.setTitle('🐱');
       tray.setToolTip('Meowdesk');
       tray.setContextMenu(
         Menu.buildFromTemplate([

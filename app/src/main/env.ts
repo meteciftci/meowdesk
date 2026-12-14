@@ -12,6 +12,16 @@ export function withUtf8(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return /utf-?8/i.test(set) ? env : { ...env, LANG: 'en_US.UTF-8', LC_CTYPE: 'en_US.UTF-8' };
 }
 
+// Araç kurulumundan sonra yeni PATH'i görmek için yeniden okunur (uygulamayı kapatıp açmak gerekmesin).
+export async function refreshPath() {
+  if (process.platform !== 'win32') return fixPath();
+  try {
+    const { stdout } = await run('powershell.exe', ['-NoProfile', '-Command', '[Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Environment]::GetEnvironmentVariable("Path","User")'], { timeout: 8000 });
+    const fresh = stdout.trim().split(';').filter(Boolean);
+    process.env.PATH = [...new Set([...(process.env.PATH ?? '').split(';'), ...fresh])].filter(Boolean).join(';');
+  } catch {}
+}
+
 export async function fixPath() {
   if (process.platform === 'win32') return;
   let fromShell = '';
