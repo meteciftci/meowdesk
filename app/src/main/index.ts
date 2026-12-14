@@ -221,8 +221,8 @@ else
         if (win && !win.isDestroyed()) win.webContents.send('brainStep', '');
       }
     });
-    handle('runSetup', (tool: ToolId, action: 'install' | 'login', cols: number, rows: number) => {
-      if (!TOOL_IDS.includes(tool) || (action !== 'install' && action !== 'login')) return null;
+    handle('runSetup', (tool: ToolId, action: 'install' | 'login' | 'update', cols: number, rows: number) => {
+      if (!TOOL_IDS.includes(tool) || (action !== 'install' && action !== 'login' && action !== 'update')) return null;
       const command = setupCommand(tool, action, store.settings.paths);
       return command ? agents.start('', 'shell', { name: tool, ...inShell(command) }, homedir(), cols, rows) : null;
     });

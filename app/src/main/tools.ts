@@ -3,6 +3,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { Settings, ToolId, ToolStatus } from '../shared/types.ts';
+import { newer } from './beyin.ts';
 
 const exec = promisify(execFile);
 const WIN = process.platform === 'win32';
@@ -17,6 +18,8 @@ const INSTALL: Record<ToolId, string> = {
   git: WIN ? 'winget install --id Git.Git -e' : 'xcode-select --install',
 };
 const LOGIN: Partial<Record<ToolId, string[]>> = { claude: ['auth', 'login'], codex: ['login'], agy: [] };
+// Üçünün de kendi `update` komutu var; görünür terminalde çalışır.
+const UPDATE: Partial<Record<ToolId, string[]>> = { claude: ['update'], codex: ['update'], agy: ['update'] };
 
 export const TOOL_IDS: ToolId[] = ['claude', 'codex', 'agy', 'git'];
 
@@ -24,10 +27,40 @@ export const binary = (id: ToolId, paths: Settings['paths']) => (id !== 'git' &&
 
 const quote = (s: string) => (/^[\w./-]+$/.test(s) ? s : WIN ? `"${s}"` : `'${s.replaceAll("'", "'\\''")}'`);
 
-export function setupCommand(id: ToolId, action: 'install' | 'login', paths: Settings['paths']) {
+export function setupCommand(id: ToolId, action: 'install' | 'login' | 'update', paths: Settings['paths']) {
   if (action === 'install') return INSTALL[id];
-  const args = LOGIN[id];
+  const args = action === 'update' ? UPDATE[id] : LOGIN[id];
   return args && [quote(binary(id, paths)), ...args].join(' ');
+}
+
+export const versionOf = (text: string) => text.match(/\d+\.\d+\.\d+/)?.[0] ?? '';
+
+// Yayımlanmış son sürümler: Claude ve Codex npm kaydından, Antigravity kendi güncelleme manifestinden.
+const SOURCES: Partial<Record<ToolId, () => string>> = {
+  claude: () => 'https://registry.npmjs.org/@anthropic-ai/claude-code/latest',
+  codex: () => 'https://registry.npmjs.org/@openai/codex/latest',
+  agy: () => {
+    const os = process.platform === 'darwin' ? 'darwin' : WIN ? 'windows' : 'linux';
+    return `https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/${os}_${process.arch === 'arm64' ? 'arm64' : 'amd64'}.json`;
+  },
+};
+const seen = new Map<ToolId, { at: number; version: string }>();
+
+export async function latestVersion(id: ToolId): Promise<string | null> {
+  const source = SOURCES[id];
+  if (!source) return null;
+  const hit = seen.get(id);
+  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.version;
+  try {
+    const res = await fetch(source(), { signal: AbortSignal.timeout(6000) });
+    if (!res.ok) return null;
+    const version = versionOf(String(((await res.json()) as { version?: unknown }).version ?? ''));
+    if (!version) return null;
+    seen.set(id, { at: Date.now(), version });
+    return version;
+  } catch {
+    return null; // çevrimdışı: güncelleme sorusu sessizce atlanır
+  }
 }
 
 async function run(file: string, args: string[]) {
@@ -42,7 +75,8 @@ async function run(file: string, args: string[]) {
 
 async function check(id: ToolId, paths: Settings['paths']): Promise<ToolStatus> {
   const file = binary(id, paths);
-  const version = await run(file, ['--version']);
+  const [version, latest] = await Promise.all([run(file, ['--version']), latestVersion(id)]);
+  const current = versionOf(version.out);
   let loggedIn: boolean | null = null;
   if (version.ok && id === 'claude') {
     try {
@@ -60,6 +94,8 @@ async function check(id: ToolId, paths: Settings['paths']): Promise<ToolStatus> 
     loggedIn,
     install: INSTALL[id],
     login: setupCommand(id, 'login', paths) ?? null,
+    latest,
+    outdated: !!(version.ok && current && latest && newer(latest, current)),
   };
 }
 

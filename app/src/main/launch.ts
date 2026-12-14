@@ -2,6 +2,11 @@
 import type { AgentKind, Hire, Settings } from '../shared/types.ts';
 import { binary } from './tools.ts';
 
+// Müdür Claude'a eklenen yönerge: yardımcılar yalnız Meowdesk'in aracıyla açılırsa ofiste ve Ajanlar listesinde görünür.
+// Sürdürülen eski oturumlar kendi alışkanlıklarıyla yerleşik Agent aracını kullandığı için ayrıca belirtilir.
+export const LEAD_PROMPT =
+  'You are the manager in Meowdesk. You only orchestrate and coordinate: you do not write or edit code yourself. Give every piece of work to a worker started with the mcp__meowdesk__open_agent tool (kinds: claude, codex, agy), follow them with wait_agents, review them with read_agent and read_diff, and report to the user. Do not use the built-in Agent tool, and do not start codex, claude or other agent CLIs through Bash: the user cannot see those in Meowdesk.';
+
 export interface Launch {
   name: string;
   file: string;
@@ -34,9 +39,10 @@ export function launch(
     const permission = choice?.mode || settings.claudeMode;
     const mode = permission ? ['--permission-mode', permission] : [];
     // İçe aktarılan oturum kendi modeliyle sürer; kimlik biçimi çağıran tarafta doğrulanır.
+    const lead = choice ? ['--append-system-prompt', LEAD_PROMPT] : [];
     const remote = settings.claudeRemote ? ['--remote-control'] : [];
     const again = resume ? ['--resume', resume.id, ...(resume.fork ? ['--fork-session'] : [])] : [];
-    return { name: 'Claude', file, args: [...hooks.claude, ...tools, ...remote, ...again, ...model('--model', picked), ...model('--effort', effort), ...mode, ...first] };
+    return { name: 'Claude', file, args: [...hooks.claude, ...tools, ...lead, ...remote, ...again, ...model('--model', picked), ...model('--effort', effort), ...mode, ...first] };
   }
   if (kind === 'codex') {
     const level = effort ? ['-c', `model_reasoning_effort="${effort}"`] : [];

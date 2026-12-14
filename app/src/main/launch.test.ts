@@ -16,3 +16,10 @@ test('içe aktarılan oturum kimlikle sürdürülür, istenirse kopyalanır', ()
   assert.deepEqual(args(false, { id, fork: false }).filter((a) => a === '--resume' || a === id || a === '--fork-session'), ['--resume', id]);
   assert.ok(args(false, { id, fork: true }).includes('--fork-session'));
 });
+
+test('Müdür Claude açılışına Meowdesk yönergesi eklenir, düz oturuma eklenmez', () => {
+  const lead = launch('claude', '', DEFAULTS, hooks, { choice: DEFAULTS.manager })!.args;
+  const i = lead.indexOf('--append-system-prompt');
+  assert.ok(i >= 0 && lead[i + 1]!.includes('open_agent'));
+  assert.ok(!launch('claude', '', DEFAULTS, hooks)!.args.includes('--append-system-prompt'));
+});

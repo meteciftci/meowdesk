@@ -132,7 +132,7 @@
   "cancel": "Cancel",
   "loading": "Loading…",
   "modelLabel": "Model",
-  "subagent": "subagent",
+  "subagent": "Subagent",
   "menuEdit": "Edit",
   "menuView": "View",
   "menuWindow": "Window",
@@ -229,5 +229,9 @@
   "importFork": "Open as copy",
   "importResume": "Resume",
   "claudeRemote": "Remote Control for Claude sessions",
-  "claudeRemoteHint": "New Claude sessions start with Remote Control on, so you can follow and steer them from your phone or claude.ai. While on, sessions connect to your account."
+  "claudeRemoteHint": "New Claude sessions start with Remote Control on, so you can follow and steer them from your phone or claude.ai. While on, sessions connect to your account.",
+  "subagentRunning": "running",
+  "subagentDone": "done",
+  "update": "Update",
+  "updateAvailable": "{v} available"
 }

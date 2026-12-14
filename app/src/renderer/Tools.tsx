@@ -21,7 +21,7 @@ export function Tools({ t }: { t: Texts }) {
   // Terminal bırakılınca ya da ekran kapanınca kurulum süreci de kapanır.
   useEffect(() => () => void (terminal && window.meow.closeSession(terminal)), [terminal]);
 
-  const run = async (tool: ToolId, action: 'install' | 'login') => setTerminal(await window.meow.runSetup(tool, action, 90, 14));
+  const run = async (tool: ToolId, action: 'install' | 'login' | 'update') => setTerminal(await window.meow.runSetup(tool, action, 90, 14));
 
   return (
     <div className="tools">
@@ -48,6 +48,7 @@ export function Tools({ t }: { t: Texts }) {
                 <span className={`chip ${tool.installed ? 'ok' : ''}`}>{tool.installed ? t.installed : t.missing}</span>
                 {tool.loggedIn !== null && <span className={`chip ${tool.loggedIn ? 'ok' : 'warn'}`}>{tool.loggedIn ? t.loggedIn : t.loggedOut}</span>}
                 {tool.version && <span className="version">{tool.version}</span>}
+                {tool.outdated && <span className="chip warn">{t.updateAvailable.replace('{v}', tool.latest ?? '')}</span>}
               </span>
               {!tool.installed && <code>{tool.install}</code>}
               {needsLogin && <code>{tool.login}</code>}
@@ -55,6 +56,11 @@ export function Tools({ t }: { t: Texts }) {
             {!tool.installed && (
               <button className="btn" onClick={() => void run(tool.id, 'install')}>
                 {t.install}
+              </button>
+            )}
+            {tool.outdated && (
+              <button className="btn" onClick={() => void run(tool.id, 'update')}>
+                {t.update}
               </button>
             )}
             {needsLogin && (

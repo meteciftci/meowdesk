@@ -6,6 +6,12 @@ import { promisify } from 'node:util';
 
 const run = promisify(execFile);
 
+// Dock'tan açılan uygulamada LANG yoktur; terminaldeki araçlar (ör. pbcopy) metni MacRoman sanıp Türkçe karakterleri bozar.
+export function withUtf8(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const set = env.LC_ALL || env.LC_CTYPE || env.LANG || '';
+  return /utf-?8/i.test(set) ? env : { ...env, LANG: 'en_US.UTF-8', LC_CTYPE: 'en_US.UTF-8' };
+}
+
 export async function fixPath() {
   if (process.platform === 'win32') return;
   let fromShell = '';
@@ -15,5 +21,6 @@ export async function fixPath() {
     fromShell = stdout.split('__MEOW__')[1] ?? '';
   } catch {}
   const extra = [path.join(homedir(), '.local', 'bin'), '/opt/homebrew/bin', '/usr/local/bin'];
+  Object.assign(process.env, withUtf8(process.env));
   process.env.PATH = [...new Set([...fromShell.split(':'), ...(process.env.PATH ?? '').split(':'), ...extra])].filter(Boolean).join(':');
 }

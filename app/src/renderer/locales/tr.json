@@ -132,7 +132,7 @@
   "cancel": "Vazgeç",
   "loading": "Yükleniyor…",
   "modelLabel": "Model",
-  "subagent": "alt ajan",
+  "subagent": "Alt ajan",
   "menuEdit": "Düzen",
   "menuView": "Görünüm",
   "menuWindow": "Pencere",
@@ -229,5 +229,9 @@
   "importFork": "Kopya olarak aç",
   "importResume": "Sürdür",
   "claudeRemote": "Claude oturumlarında Uzaktan Kontrol",
-  "claudeRemoteHint": "Yeni açılan Claude oturumları Uzaktan Kontrol açık başlar; telefondan ya da claude.ai'dan görüp yönetebilirsin. Açıkken oturumlar hesabına bağlanır."
+  "claudeRemoteHint": "Yeni açılan Claude oturumları Uzaktan Kontrol açık başlar; telefondan ya da claude.ai'dan görüp yönetebilirsin. Açıkken oturumlar hesabına bağlanır.",
+  "subagentRunning": "çalışıyor",
+  "subagentDone": "bitti",
+  "update": "Güncelle",
+  "updateAvailable": "{v} sürümü var"
 }

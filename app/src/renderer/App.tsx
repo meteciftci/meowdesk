@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { type AgentKind, type ClaudeSession, type Hire, type Language, type Session, type State } from '../shared/types.ts';
 import { Icon, Mark, SleepyCat, type IconName } from './Icons.tsx';
 import { Logo } from './Logos.tsx';
@@ -241,7 +241,8 @@ export function App() {
               </header>
               <ul className="list sessions">
                 {ordered.map((s) => (
-                  <li key={s.id} className={`row${visibleIds.includes(s.id) && mode !== 'office' ? ' on' : ''}${isChild(s) ? ' child' : ''}`}>
+                  <Fragment key={s.id}>
+                  <li className={`row${visibleIds.includes(s.id) && mode !== 'office' ? ' on' : ''}${isChild(s) ? ' child' : ''}`}>
                     <button className="row-main session" data-kind={s.kind} onClick={() => (mode === 'office' ? setCat(s.id) : show(s.id))}>
                       <span className="session-line">
                         <i className={`state-dot ${s.status}`} />
@@ -259,6 +260,16 @@ export function App() {
                       </button>
                     )}
                   </li>
+                  {s.subagents.map((a) => (
+                    <li key={a.id} className="row child sub" title={a.activity || undefined}>
+                      <span className="row-main">
+                        <i className={`state-dot ${a.status === 'running' ? 'working' : 'ready'}`} />
+                        <span className="row-name">{a.type || t.subagent}</span>
+                        <small className="activity">{a.status === 'running' ? t.subagentRunning : t.subagentDone}</small>
+                      </span>
+                    </li>
+                  ))}
+                  </Fragment>
                 ))}
                 {!sessions.length && <li className="list-empty">{t.noAgents}</li>}
               </ul>

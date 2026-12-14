@@ -10,6 +10,9 @@ export interface ToolStatus {
   loggedIn: boolean | null;
   install: string;
   login: string | null;
+  // Yayımlanmış son sürüm (okunamazsa null) ve kurulu olandan yeni olup olmadığı.
+  latest: string | null;
+  outdated: boolean;
 }
 export type Status = 'ready' | 'working' | 'waiting' | 'done' | 'exited';
 export type Decision = 'allow' | 'deny' | null;
@@ -255,7 +258,7 @@ export interface Api {
   claudeSessions(): Promise<ClaudeSession[]>;
   importSession(id: string, fork: boolean, cols: number, rows: number): Promise<string | null>;
   onBrainStep(listener: (step: BrainStep | '') => void): () => void;
-  runSetup(tool: ToolId, action: 'install' | 'login', cols: number, rows: number): Promise<string | null>;
+  runSetup(tool: ToolId, action: 'install' | 'login' | 'update', cols: number, rows: number): Promise<string | null>;
   closeSession(id: string): Promise<void>;
   input(id: string, data: string): void;
   resize(id: string, cols: number, rows: number): void;
